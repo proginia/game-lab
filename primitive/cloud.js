@@ -1,0 +1,28 @@
+let cloudBusy=false;
+async function cloud(write){
+ if(cloudBusy)return;
+ const token=$('ghToken').value.trim(), status=$('cloudStatus');
+ if(!token){status.textContent='인증키를 입력하세요.';return}
+ if(!write&&!confirm('GitHub 저장 데이터로 현재 진행을 교체할까요?'))return;
+ cloudBusy=true;status.textContent='연결 중…';
+ const url='https://api.github.com/repos/proginia/game-saves/contents/primitive.json';
+ const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ try{
+ const res=await fetch(url,{headers,cache:'no-store'});
+ if(write){
+ if(!res.ok&&res.status!==404)throw Error('HTTP '+res.status);
+ const old=res.ok?await res.json():null;
+ const bytes=new TextEncoder().encode(JSON.stringify({schema:1,savedAt:new Date().toISOString(),state:s},null,2));
+ let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ const body={message:'Save primitive game',content:btoa(binary)};if(old)body.sha=old.sha;
+ const put=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!put.ok)throw Error('HTTP '+put.status);
+ status.textContent='GitHub 저장 완료';
+ }else{
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const data=await res.json(), decoded=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+ const v=decoded.state;if(decoded.schema!==1||!v||!v.p||!v.event||!Array.isArray(v.history)||!Array.isArray(v.items)||!Array.isArray(v.people)||!Array.isArray(v.kids)||!Array.isArray(v.buildings)||!Array.isArray(v.ancestors)||!biomes.includes(v.biome))throw Error('지원하지 않는 저장 형식');
+ s=v;render();status.textContent='GitHub 불러오기 완료';
+ }
+ }catch(e){status.textContent='실패: '+e.message+' · 인증키와 저장소 권한을 확인하세요.'}finally{cloudBusy=false}
+}
