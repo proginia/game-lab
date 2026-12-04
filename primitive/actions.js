@@ -1,0 +1,7 @@
+function button(label,fn,disabled=false){let b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;$('choices').append(b)}
+function opt(label,p,yes,no,disabled=false){button(label+' · '+clamp(p)+'%',chance(p,yes,no,label),disabled)}
+function action(label,fn,disabled=false){button(label,()=>finish(fn),disabled)}
+function set(t,d){$('heading').textContent=t;$('desc').textContent=d}
+function marry(n,concubine=false){if((enemy(n)&&!concubine)||s.partners.some(p=>p.id===n.id))return;n.concubine=concubine;s.partners.push(n);s.spouse=s.partners.find(p=>!p.concubine)||null;while(n.items.length)transferRare(n);n.history.push(s.year+'년: '+josa(s.p.name,'과/와')+' 결혼');log(josa(n.name,'과/와')+' 결혼했다.')}
+function loseChief(){s.chief=false;let rival=npc();rival.chief=true;let rank=i=>({'무지개':3,'황금':2,'일반':1}[i.rank]||0),all=[...s.items.map(i=>({i,a:s.items})),...s.warehouse.map(i=>({i,a:s.warehouse}))];if(all.length){let max=Math.max(...all.map(o=>rank(o.i))),o=pick(all.filter(o=>rank(o.i)===max));o.a.splice(o.a.indexOf(o.i),1);rival.items.push(o.i);o.i.history.push(s.year+'년: '+rival.name+' 몰수');log(o.i.rank+' '+o.i.name+' 몰수당함')}let mother=s.relatives.slice().reverse().find(r=>r.relation==='모친'&&r.alive&&!r.taken);if(mother&&R(1,100)<=Math.min(85,(mother.beauty||0)*8)){mother.taken=true;mother.captor=rival.id;log(mother.name+' 강제 연행')}log('족장직 상실')}
+function rareIndex(){return s.items.findIndex(i=>i.rank!=='일반')}
