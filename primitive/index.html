@@ -1,5 +1,5 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="game-build" content="4"><meta name="viewport" content="width=device-width,initial-scale=1"><title>태초의 혈통</title><style>
-*{box-sizing:border-box}body{margin:0;background:#171c20;color:#e8e1cf;font:15px system-ui}main{max-width:760px;margin:auto;padding:12px}h1{font-size:22px;margin:8px 0}canvas{width:100%;image-rendering:pixelated;border:2px solid #545b4c;display:block}button{background:#343e35;color:#eee;border:1px solid #66745c;border-radius:5px;padding:12px 9px;font:inherit;cursor:pointer}button:disabled{opacity:.4}nav,.buttons{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button{flex:1}section{background:#242b2a;padding:12px;margin:8px 0;border:1px solid #424b42;border-radius:6px}#choices button{display:block;width:100%;text-align:left;margin:6px 0}small{color:#b8b9a6}#stats{line-height:1.8}#details{max-height:300px;overflow:auto;white-space:pre-wrap}#notice{color:#f0ce85}a{color:#b6d5a2}.gameHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}.gameHeader button{font-size:13px;padding:8px 12px}html,body,button,a{touch-action:manipulation}</style><main><small>GAME LAB / DEMO 0.4</small><div class="gameHeader"><h1>태초의 혈통</h1><button onclick="if(confirm('모든 진행을 초기화할까요?')){s=fresh();render()}">새 게임</button></div><div id="stats"></div><canvas id="scene" width="320" height="144"></canvas><nav><button onclick="home(true)">◀ 소유 영역</button><button onclick="home(false)">⌂ 귀가</button><button onclick="explore()">탐험 ▶</button></nav><section><b id="heading"></b><p id="desc"></p><div id="choices"></div></section><section><div id="notice"></div><nav><button onclick="tab('items')">소지품</button><button onclick="tab('family')">가족</button><button onclick="tab('people')">인물</button><button onclick="tab('history')">역사</button></nav><div id="details"></div></section><small id="save"></small>  <a href="../">테스트 페이지</a><section><b>GitHub 클라우드 저장</b><p><input id="ghToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="GitHub 인증키" style="width:100%;padding:10px;font-size:16px"></p><div class="buttons"><button onclick="cloud(true)">GitHub 저장</button><button onclick="cloud(false)">GitHub 불러오기</button></div><small id="cloudStatus">인증키는 현재 실행 중에만 유지됩니다.</small></section><section><b>게임 업데이트</b><p id="updateStatus">최신 버전 확인 중…</p><button onclick="checkUpdate(true)">업데이트 확인</button> <button id="applyUpdate" hidden>최신 버전 적용</button></section></main><script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="game-build" content="5"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>태초의 혈통</title><style>
+*{box-sizing:border-box}body{margin:0;background:#171c20;color:#e8e1cf;font:15px system-ui}main{max-width:760px;margin:auto;padding:12px}h1{font-size:22px;margin:8px 0}canvas{width:100%;image-rendering:pixelated;border:2px solid #545b4c;display:block}button{background:#343e35;color:#eee;border:1px solid #66745c;border-radius:5px;padding:12px 9px;font:inherit;cursor:pointer}button:disabled{opacity:.4}nav,.buttons{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button{flex:1}section{background:#242b2a;padding:12px;margin:8px 0;border:1px solid #424b42;border-radius:6px}#choices button{display:block;width:100%;text-align:left;margin:6px 0}small{color:#b8b9a6}#stats{line-height:1.8}#details{max-height:300px;overflow:auto;white-space:pre-wrap}#notice{color:#f0ce85}a{color:#b6d5a2}.gameHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}.gameHeader button{font-size:13px;padding:8px 12px}html,body,button,a{touch-action:manipulation}html,body,main,main *{touch-action:pan-x pan-y}input,textarea,select{font-size:16px!important}</style><main><small>GAME LAB / DEMO 0.5</small><div class="gameHeader"><h1>태초의 혈통</h1><button onclick="if(confirm('모든 진행을 초기화할까요?')){s=fresh();render()}">새 게임</button></div><div id="stats"></div><canvas id="scene" width="320" height="144"></canvas><nav><button onclick="home(true)">◀ 소유 영역</button><button onclick="home(false)">⌂ 귀가</button><button onclick="explore()">탐험 ▶</button></nav><section><b id="heading"></b><p id="desc"></p><div id="choices"></div></section><section><div id="notice"></div><nav><button onclick="tab('items')">소지품</button><button onclick="tab('family')">가족</button><button onclick="tab('people')">인물</button><button onclick="tab('history')">역사</button></nav><div id="details"></div></section><small id="save"></small>  <a href="../">테스트 페이지</a><section><b>GitHub 클라우드 저장</b><p><input id="ghToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="GitHub 인증키" style="width:100%;padding:10px;font-size:16px"></p><div class="buttons"><button onclick="cloud(true)">GitHub 저장</button><button onclick="cloud(false)">GitHub 불러오기</button></div><small id="cloudStatus">인증키는 현재 실행 중에만 유지됩니다.</small></section><section><b>게임 업데이트</b><p id="updateStatus">최신 버전 확인 중…</p><button onclick="checkUpdate(true)">업데이트 확인</button> <button id="applyUpdate" hidden>최신 버전 적용</button></section></main><script>
 const $=id=>document.getElementById(id), R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a, pick=a=>a[R(0,a.length-1)], clamp=(n,a=5,b=95)=>Math.max(a,Math.min(b,n)), key='ancestral-life-v1';
 const names=['아루','카이','나루','미라','세나','루아','타르','오르','이란','라나','키라','바루'], biomes=['초원','밀림','사막','해안','설원'], traits=['정직함','탐욕','용맹','신중함','친절함','야심'];
 function fresh(){return {year:0,gen:1,biome:pick(biomes),p:{name:pick(names),age:18,hp:100,power:R(3,9),speech:R(3,9),cunning:R(3,9),beauty:R(3,9)},food:12,wealth:3,fame:0,evil:0,grudge:0,chief:false,spouse:null,kids:[],ancestors:[],items:[],people:[],buildings:[],history:['한 혈통이 시작되었다.'],notice:'새로운 삶이 시작되었다.',event:{type:'home'},dead:false}}
@@ -62,7 +62,7 @@ async function cloud(write){
  }
  }catch(e){status.textContent='실패: '+e.message+' · 인증키와 저장소 권한을 확인하세요.'}finally{cloudBusy=false}
 }
-const BUILD=4;
+const BUILD=5;
 let checkingUpdate=false, updateAvailable=false;
 async function checkUpdate(manual=false){
  if(checkingUpdate)return;checkingUpdate=true;
@@ -80,4 +80,18 @@ async function checkUpdate(manual=false){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 window.addEventListener('pageshow',()=>checkUpdate());
 setInterval(()=>{if(!document.hidden)checkUpdate()},60000);
+
+// Prevent iOS double-tap and pinch zoom while preserving ordinary taps and scrolling.
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+ const now=Date.now();
+ if(now-lastTouchEnd<300 && e.cancelable && !e.target.closest('input,textarea,select')){
+ e.preventDefault();
+ const button=e.target.closest('button');
+ if(button&&!button.disabled)button.click();
+ }
+ lastTouchEnd=now;
+},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 render();checkUpdate();</script></html>
