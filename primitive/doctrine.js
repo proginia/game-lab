@@ -1,9 +1,13 @@
 // Main doctrine policy API. Unset doctrines preserve legacy rules.
 const doctrineUnlocks={};
-function doctrineUnlocked(key,era=s.era){let min=doctrineUnlocks[key];return !min||eras.indexOf(era)>=eras.indexOf(min)}
-function doctrineValue(key){return doctrineUnlocked(key)?s.customs?.[key]||null:null}
+const hiddenDoctrines=new Set(['clergy','head','pilgrimage','sameSex','deviancy','witchcraft','clericalFunction','appointment','monasticism','sacraments']);
+function genderDoctrineOptions(){let trait=s.p.sex==='여'?'여성우월주의자':'남성우월주의자';let born=Array.isArray(s.p.birthTraits)&&s.p.birthTraits.includes(trait);return born?['동등',s.p.sex==='여'?'여성 우위':'남성 우위']:[]}
+function doctrineEditable(key,value){return doctrineUnlocked(key)&&(key!=='gender'||genderDoctrineOptions().includes(value))}
+
+function doctrineUnlocked(key,era=s.era){let min=doctrineUnlocks[key];return !hiddenDoctrines.has(key)&&(!min||eras.indexOf(era)>=eras.indexOf(min))}
+function doctrineValue(key){return doctrineUnlocked(key)?s.customs?.[key]||(key==='gender'?'동등':null):null}
 function genderEligible(person,role='ruler'){let v=doctrineValue('gender');if(!v||v==='동등')return true;if(!['ruler','titleInheritance','military','secularOffice'].includes(role))return true;return (person.sex||'남')===(v==='남성 우위'?'남':'여')}
-function normalizeFaith(){s.faith??={id:'local',name:null,deities:[],headId:null,clergyIds:[],temples:[],pilgrimageSites:[],pilgrimages:[]};s.p.faithId??=s.faith.id;}
+function normalizeFaith(){s.customs.gender??='동등';s.faith??={id:'local',name:null,deities:[],headId:null,clergyIds:[],temples:[],pilgrimageSites:[],pilgrimages:[]};s.p.faithId??=s.faith.id;}
 function faithProfile(){return {id:s.faith.id,theism:doctrineValue('theism'),attitude:doctrineValue('attitude'),clergy:doctrineValue('clergy'),head:doctrineValue('head'),pilgrimage:doctrineValue('pilgrimage')}}
 function faithHostility(other){if(!other||other.id===s.faith.id)return 'same';let a=doctrineValue('attitude');if(!a)return 'unset';return a==='다원주의'?'astray':a==='근본주의'?'evil':'hostile'}
 function faithConversionPolicy(other){let h=faithHostility(other);return {hostility:h,conversionPressure:h==='evil'?'high':h==='hostile'?'normal':h==='astray'?'low':'none'}}
