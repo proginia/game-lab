@@ -1,6 +1,6 @@
 // Main doctrine policy API. Unset doctrines preserve legacy rules.
 const doctrineUnlocks={};
-const hiddenDoctrines=new Set(['clergy','head','pilgrimage','sameSex','deviancy','witchcraft','clericalFunction','appointment','monasticism','sacraments']);
+const hiddenDoctrines=new Set(['succession','authority','property','captives','theft','slavery','departure','murder','clergy','head','pilgrimage','sameSex','deviancy','witchcraft','clericalFunction','appointment','monasticism','sacraments']);
 function genderDoctrineOptions(){let trait=s.p.sex==='여'?'여성우월주의자':'남성우월주의자';let born=Array.isArray(s.p.birthTraits)&&s.p.birthTraits.includes(trait);return born?['동등',s.p.sex==='여'?'여성 우위':'남성 우위']:[]}
 function doctrineEditable(key,value){return doctrineUnlocked(key)&&(key!=='gender'||genderDoctrineOptions().includes(value))}
 
