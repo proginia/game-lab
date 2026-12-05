@@ -1,15 +1,15 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="game-build" content="36"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>태초의 혈통</title><link rel="stylesheet" href="style.css?v=36"><main><div class="gameHeader"><h1>태초의 혈통 <small>0.36</small></h1><button onclick="openSettings()">설정</button><button onclick="if(confirm('모든 진행을 초기화할까요?')){s=fresh();render()}">새 게임</button></div><div id="stats"></div><nav class="infoNav"><button onclick="openInfo('items')">소지품</button><button onclick="openInfo('family')">가족</button><button onclick="openInfo('people')">인물</button><button onclick="openInfo('history')">역사</button></nav><div id="infoAnchor"><div id="inlineInfo" hidden><div id="inlineDetails"></div></div></div><canvas id="scene" width="480" height="216"></canvas><nav id="movement"><button onclick="home(true)">◀ 소유 영역</button><button onclick="home(false)">⌂ 귀가</button><button onclick="explore()">탐험 ▶</button></nav><div id="actionLog" role="log" aria-label="행동 기록"></div><section id="eventPanel"><b id="heading"></b><p id="desc"></p><div id="choices"></div></section><small id="save"></small></main><div id="overlay" hidden onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><header><b id="modalTitle"></b><button onclick="closeModal()">닫기 ×</button></header><div id="details"></div><div id="settingsPanel" hidden><section><b>GitHub 클라우드 저장</b><p><input id="ghToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="GitHub 인증키"></p><label><input type="checkbox" id="rememberToken"> 이 기기에 인증키 기억</label><div class="buttons"><button onclick="cloud(true)">저장</button><button onclick="cloud(false)">불러오기</button><button onclick="forgetToken()">인증키 삭제</button></div><small id="cloudStatus">인증키를 입력하세요.</small></section><section><b>게임 업데이트</b><p id="updateStatus">최신 버전 확인 중…</p><button onclick="checkUpdate(true)">업데이트 확인</button> <button id="applyUpdate" hidden>최신 버전 적용</button></section></div></div></div>
-<script src="state.js?v=36"></script>
-<script src="info.js?v=36"></script>
-<script src="token.js?v=36"></script>
-<script src="world.js?v=36"></script>
-<script src="npc.js?v=36"></script>
-<script src="family.js?v=36"></script>
-<script src="turns.js?v=36"></script>
-<script src="actions.js?v=36"></script>
-<script src="ui.js?v=36"></script>
-<script src="graphics.js?v=36"></script>
-<script src="cloud.js?v=36"></script>
-<script src="startup.js?v=36"></script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="game-build" content="37"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>태초의 혈통</title><link rel="stylesheet" href="style.css?v=37"><main><div class="gameHeader"><h1>태초의 혈통 <small>0.37</small></h1><button onclick="openSettings()">설정</button><button onclick="if(confirm('모든 진행을 초기화할까요?')){s=fresh();render()}">새 게임</button></div><div id="stats"></div><nav class="infoNav"><button onclick="openInfo('items')">소지품</button><button onclick="openInfo('family')">가족</button><button onclick="openInfo('people')">인물</button><button onclick="openInfo('history')">역사</button></nav><div id="infoAnchor"><div id="inlineInfo" hidden><div id="inlineDetails"></div></div></div><canvas id="scene" width="480" height="216"></canvas><nav id="movement"><button onclick="home(true)">◀ 소유 영역</button><button onclick="home(false)">⌂ 귀가</button><button onclick="explore()">탐험 ▶</button></nav><div id="actionLog" role="log" aria-label="행동 기록"></div><section id="eventPanel"><b id="heading"></b><p id="desc"></p><div id="choices"></div></section><small id="save"></small></main><div id="overlay" hidden onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true"><header><b id="modalTitle"></b><button onclick="closeModal()">닫기 ×</button></header><div id="details"></div><div id="settingsPanel" hidden><section><b>GitHub 클라우드 저장</b><p><input id="ghToken" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="GitHub 인증키"></p><label><input type="checkbox" id="rememberToken"> 이 기기에 인증키 기억</label><div class="buttons"><button onclick="cloud(true)">저장</button><button onclick="cloud(false)">불러오기</button><button onclick="forgetToken()">인증키 삭제</button></div><small id="cloudStatus">인증키를 입력하세요.</small></section><section><b>게임 업데이트</b><p id="updateStatus">최신 버전 확인 중…</p><button onclick="checkUpdate(true)">업데이트 확인</button> <button id="applyUpdate" hidden>최신 버전 적용</button></section></div></div></div>
+<script src="state.js?v=37"></script>
+<script src="info.js?v=37"></script>
+<script src="token.js?v=37"></script>
+<script src="world.js?v=37"></script>
+<script src="npc.js?v=37"></script>
+<script src="family.js?v=37"></script>
+<script src="turns.js?v=37"></script>
+<script src="actions.js?v=37"></script>
+<script src="ui.js?v=37"></script>
+<script src="graphics.js?v=37"></script>
+<script src="cloud.js?v=37"></script>
+<script src="startup.js?v=37"></script>
 </html>
 <!-- Redeploy build 28 -->
