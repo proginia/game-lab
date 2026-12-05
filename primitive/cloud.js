@@ -22,7 +22,7 @@ async function cloud(write){
  if(!res.ok)throw Error('HTTP '+res.status);
  const data=await res.json(), decoded=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
  const v=decoded.state;if(decoded.schema!==1||!v||!v.p||!v.event||!Array.isArray(v.history)||!Array.isArray(v.items)||!Array.isArray(v.people)||!Array.isArray(v.kids)||!Array.isArray(v.buildings)||!Array.isArray(v.ancestors)||!biomes.includes(v.biome))throw Error('지원하지 않는 저장 형식');
- s=v;render();status.textContent='GitHub 불러오기 완료';
+ const previous=s;try{s=v;render();status.textContent='GitHub 불러오기 완료'}catch(err){s=previous;try{render()}catch(_){}throw Error('게임 데이터 실행 오류: '+err.message)}
  }
- }catch(e){status.textContent='실패: '+e.message+' · 인증키와 저장소 권한을 확인하세요.'}finally{cloudBusy=false}
+ }catch(e){status.textContent='실패: '+e.message+(String(e.message).startsWith('HTTP ')?' · 인증키와 저장소 권한을 확인하세요.':'')}finally{cloudBusy=false}
 }
