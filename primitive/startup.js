@@ -1,4 +1,4 @@
-const BUILD=38;
+const BUILD=39;
 let checkingUpdate=false, updateAvailable=false;
 async function checkUpdate(manual=false){
  if(checkingUpdate)return;checkingUpdate=true;
