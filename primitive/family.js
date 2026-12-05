@@ -1,5 +1,6 @@
 const statKeys=["power","speech","cunning","beauty"];
 function potential(){return Object.fromEntries(statKeys.map(k=>[k,R(3,9)]))}
+function inheritedPotential(sex,a,b){let primary=a.sex===sex?a:b,secondary=primary===a?b:a;return Object.fromEntries(statKeys.map(k=>{let x=Math.max(1,Math.min(10,primary.base?.[k]??primary[k]??5)),y=Math.max(1,Math.min(10,secondary.base?.[k]??secondary[k]??5));let down,up;if(x===y){down=x>=9?0:10;up=x===10?0:30}else if(y<x){down=x===10?8:x===9?15:Math.min(70,30+5*(x-y));up=x===10?0:5}else{down=x>=9?0:5;up=Math.min(75,30+5*(y-x)+(y>=9?10:0))}if(x>=9&&y>=9)down=0;if(x===1)down=0;let roll=R(1,100);return [k,roll<=down?x-1:roll>100-up?x+1:x]}))}
 function grow(p){if(!p.base)p.base=Object.fromEntries(statKeys.map(k=>[k,p[k]]));for(const k of statKeys)p[k]=Math.floor(p.base[k]*Math.max(0,Math.min(1,p.age/18)))}
 function succession(){s.kids=s.kids.filter(k=>k.alive!==false);if(s.kids.length){s.event={type:"heir"};return}endLine()}
 function endLine(){s.dead=true;log(s.p.name+"의 죽음. 후계자가 없어 혈통이 끊겼다.")}
