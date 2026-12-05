@@ -19,3 +19,9 @@
 
 /* Keep the log scrollable while hiding the desktop scrollbar, matching touch layouts. */
 #logWrap #actionLog{scrollbar-width:none;-ms-overflow-style:none}#logWrap #actionLog::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Anchor the application and overlay to the actual visible viewport (iOS rotation). */
+main{position:fixed;top:var(--game-vtop,0px);left:0;right:0;height:var(--game-vh,100dvh);max-height:var(--game-vh,100dvh);margin:0 auto}
+#overlay{top:var(--game-vtop,0px);bottom:auto;height:var(--game-vh,100dvh)}
+#sceneNotice.actionResult{white-space:pre-line;overflow-wrap:anywhere;max-width:calc(100% - 12px);font-weight:600;font-size:clamp(11px,2.9vw,14px);line-height:1.35;background:#202820ee;box-shadow:0 2px 7px #0008;padding:5px 9px;max-height:calc(100% - 10px);overflow-y:auto;pointer-events:auto;touch-action:pan-y}
+#sceneNotice.negativeResult{border-color:#d08476;color:#ffd0b9;background:#352723f5}

@@ -1,4 +1,16 @@
-const BUILD=113;
+const BUILD=114;
+// Keep the game anchored to Safari's visible viewport after orientation changes.
+let viewportFrame=0,viewportTimers=[];
+function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
+function queueGameViewport(){if(!viewportFrame)viewportFrame=requestAnimationFrame(syncGameViewport)}
+function resetGameViewport(){for(let timer of viewportTimers)clearTimeout(timer);viewportTimers=[];const refresh=()=>{if(!document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))window.scrollTo(0,0);queueGameViewport()};refresh();for(let delay of [80,250,500,900])viewportTimers.push(setTimeout(refresh,delay))}
+window.addEventListener('resize',queueGameViewport);
+window.addEventListener('orientationchange',resetGameViewport);
+window.addEventListener('pageshow',resetGameViewport);
+window.visualViewport?.addEventListener('resize',queueGameViewport);
+window.visualViewport?.addEventListener('scroll',queueGameViewport);
+syncGameViewport();
+
 let checkingUpdate=false, updateAvailable=false;
 async function checkUpdate(manual=false){
  if(checkingUpdate)return;checkingUpdate=true;
