@@ -44,7 +44,7 @@ function resolveWar(){let defenders=warDefenders(),attackers=warEnemies(),win=R(
 const beastByBiome={'초원':'멧돼지','밀림':'호랑이','사막':'사자','해안':'악어','설원':'늑대'};
 function currentBeast(){return s.event.beast||(s.biome==='설원'?'늑대':beastByBiome[s.biome]||'곰')}
 function skullItems(){return [...s.items,...s.warehouse].filter(i=>i.skull)}
-function awardSkull(kind){s.skullsFound??=[];if(s.skullsFound.includes(kind)||Math.random()>=.1)return false;s.skullsFound.push(kind);s.items.push({id:s.nextItem++,name:kind+' 머리뼈',rank:'일반',skull:kind,history:[s.year+'년: '+s.p.name+' 맹수 처치 후 획득']});log(kind+' 머리뼈 획득');return true}
+function awardSkull(kind,force=false){s.skullsFound??=[];if(s.skullsFound.includes(kind)||(!force&&Math.random()>=.1))return false;s.skullsFound.push(kind);s.items.push({id:s.nextItem++,name:kind+' 머리뼈',rank:'일반',skull:kind,history:[s.year+'년: '+s.p.name+' 맹수 처치 후 획득']});log(kind+' 머리뼈 획득');return true}
 function displayedSkull(){return skullItems().find(i=>i.id===s.displaySkullId)}
-function decorateSkull(id){let i=skullItems().find(i=>i.id===id);if(!i)return false;s.displaySkullId=id;s.p.title=i.skull+'를 잡은 자';if(i.skull==='곰'||i.skull==='늑대'||i.skull==='멧돼지')s.p.title=i.skull+'을 잡은 자';s.skullRenown??=[];if(!s.skullRenown.includes(i.skull)){s.skullRenown.push(i.skull);s.fame+=3;log(i.name+' 전시 · 명성 +3')}render();return true}
+function decorateSkull(id){let i=skullItems().find(i=>i.id===id);if(!i)return false;s.displaySkullId=id;s.p.title=i.skull+'를 잡은 자';if(i.skull==='곰')s.p.title=i.skull+'을 잡은 자';s.skullRenown??=[];if(!s.skullRenown.includes(i.skull)){s.skullRenown.push(i.skull);s.fame+=3;log(i.name+' 전시 · 명성 +3')}render();return true}
 function openSkullDecor(){if(s.event.type!=='home'||s.dead)return;let root=$('choices');root.replaceChildren();set('집 장식','문 위에 전시할 머리뼈를 선택하세요.');for(let i of skullItems())button(i.name,()=>decorateSkull(i.id));button('장식 해체',()=>{s.displaySkullId=null;render()});button('돌아가기',()=>render())}
