@@ -3,3 +3,5 @@
 .inventoryHeading{font-weight:bold;margin:8px 0}.inventoryRow{display:flex;align-items:center;gap:12px;width:100%;margin:5px 0;text-align:left}.itemPixel{width:36px;height:36px;flex:none;border:0;image-rendering:pixelated}.normalItem{color:#eee}.goldItem{color:#f2c75e}.rainbowItem{background:linear-gradient(90deg,#ff9a9a,#ffe08a,#a5edaa,#9bd8ff,#d9a4ff,#ff9a9a);background-size:200% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:itemRainbow 3s linear infinite}@keyframes itemRainbow{to{background-position:200% 0}}
 
 .statLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:4px}.statLayout .resourceRow{grid-template-columns:minmax(0,1fr)}.statLayout .abilityRow{grid-template-columns:repeat(3,minmax(0,1fr))}.statLayout .statCell{gap:3px;padding:3px}.statLayout .statCell span{font-size:10px}.statLayout .statCell svg{width:11px;height:11px}.statLayout .statCell strong{font-size:13px}
+
+.artifactItem{color:#e6baff;text-shadow:0 0 5px #b37aff}
