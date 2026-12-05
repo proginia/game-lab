@@ -36,7 +36,7 @@ for(let yy=0;yy<pixels.length;yy++)for(let xx=0;xx<pixels[yy].length;xx++){let k
 if(age>=12){r(-3,-25,4,1,'#655144');r(1,-20,2,1,'#e4bb91');r(-3,-15,1,4,'#e0bc92');r(-4,-10,2,1,'#bca17a');}
 if(player&&s.chief){c.save();let top=pixels.findIndex(row=>row.includes('H'));c.translate(0,Math.max(0,top));r(-5,-28,12,2,'#b79553');for(let j=0;j<(s.highChief?5:3);j++){let xx=(s.highChief?-8:-4)+j*4,hh=(s.highChief?8:5)+(j===1?3:0);for(let z=0;z<hh;z++)r(xx+(z>hh-3?1:0),-29-z,2,1,['#a95742','#d9c89a','#718d89','#d9c89a','#a95742'][j]);}r(-1,-16,3,2,'#d4b575');c.restore();}
 if(player&&age>=12){let sx=hit>.1?9:10;l(sx,-1,sx+hit*13,-30,'#74573d',1);r(sx+hit*13-1,-33,2,4,'#c1c5b8');}
-if(player)n=s.p;if(n){if(n.power===10)r(-10,-12,2,7,'#e66a49');if(n.cunning===10)r(8,-30,3,2,'#7ab8ef');if(enemy(n)){c.fillStyle='#fff0d5';c.font='10px sans-serif';c.fillText('☠',-5,-35)}}c.restore();}
+if(player)n=s.p;if(n){if(n.power===10)r(-10,-12,2,7,'#e66a49');if(n.cunning===10)r(8,-30,3,2,'#7ab8ef');let hostile=enemy(n);if(hostile){c.save();if(face<0)c.scale(-1,1);c.fillStyle='#fff0d5';c.font='10px sans-serif';c.fillText('☠',-5,-35);c.restore()}let partner=!player&&s.partners.find(q=>q===n||(q.fid!=null&&q.fid===n.fid)||(q.id!=null&&q.id===(n.npcId??n.id)));if(partner){let size=partner.concubine?.65:1,hy=(hostile?-49:-35)+Math.sin(animTime*3+x*.04)*2;c.save();c.translate(0,hy);c.scale(size,size);let heart=['.RR.RR.','RRRRRRR','RRRRRRR','.RRRRR.','..RRR..','...R...'];for(let j=0;j<heart.length;j++)for(let i=0;i<heart[j].length;i++)if(heart[j][i]==='R')r(i-3,j-6,1,1,j===1&&i===1?'#ff9b92':'#e63e42');c.restore()}}c.restore();}
 
 function animalSprite(kind,x,y,scale=2,face=-1){
 const sprites={
