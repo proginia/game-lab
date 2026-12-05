@@ -10,7 +10,7 @@ function inventoryView(){let root=$('inlineDetails');root.replaceChildren();let 
 
 function toggleLog(){let el=$('actionLog'),b=$('logToggle'),open=el.classList.toggle('expanded');b.textContent=open?'−':'+';b.setAttribute('aria-expanded',String(open));el.scrollTop=el.scrollHeight;setTimeout(()=>{el.scrollTop=el.scrollHeight},300)}
 
-function marriageCandidate(n){return n&&s.people.find(q=>q.fid===n.fid)||null}
+function marriageCandidate(n){if(!n?.fid||n.fid===s.p.fid)return null;return s.people.find(q=>q.fid===n.fid)||s.relatives.find(q=>q.fid===n.fid&&q.alive!==false&&!q.taken)||null}
 function proposalAvailable(n){return !!n&&!travel&&!anim&&['home','property','foodArea','manage','job','meeting','rescue','trade','rival'].includes(s.event.type)&&canMarry(n)}
 function proposalLabel(){return s.king?'왕실 청혼':'청혼'}
 function proposalProbability(n){return 15+s.p.speech*5+s.p.beauty*3+s.fame*2+(n.affection||0)/4}
