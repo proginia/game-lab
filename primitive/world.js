@@ -1,4 +1,4 @@
-function majorEvent(t){return /혈통|출생|사망|살해|결혼|혼인|계승|족장|건설|전쟁|침공|침입|포로|생포|탈출 성공|강탈|몰수|연행|유물|무지개|황금|합류|이주|편입|석방|해방|독립|원수|씨앗 발견|포획 성공/.test(t)&&!/생활 식량|작업 실패|노화 ·|식량 부족/.test(t)}
+function majorEvent(t){return /부족 관습 제정|혈통|출생|사망|살해|결혼|혼인|계승|족장|건설|전쟁|침공|침입|포로|생포|탈출 성공|강탈|몰수|연행|유물|무지개|황금|합류|이주|편입|석방|해방|독립|원수|씨앗 발견|포획 성공/.test(t)&&!/생활 식량|작업 실패|노화 ·|식량 부족/.test(t)}
 function initLogs(){if(!Array.isArray(s.logs)){s.logs=s.history.slice();s.history=s.history.filter(majorEvent)}}
 function log(t){initLogs();let line='['+s.year+'년 / '+s.gen+'대] '+t;s.logs.push(line);if(majorEvent(t))s.history.push(line);s.notice=t}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));$('save').textContent='자동 저장 완료'}catch(e){$('save').textContent='저장 실패'}}
