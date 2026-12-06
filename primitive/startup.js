@@ -2,13 +2,13 @@ const giftPreferenceWeights=[[95,5,0],[90,9,1],[85,13,2],[80,17,3],[75,21,4],[70
 const socialBalance={friend:15,help:10,gift:{일반:10,황금:20,무지개:35},incomingMin:15,incomingFactor:.2,rejectLoss:20,rejectFactor:.5,annualBirth:15,fertileBirth:25};
 function increaseMutualAffinity(a,b,amount){setAffinity(a,b,affinity(a,b)+amount);setAffinity(b,a,affinity(b,a)+amount)}
 function personByFid(fid){return lifeGroups().get(fid)?.[0]||null}
-function giftMaterials(){return [...Object.keys(materialPatterns),...hideKinds.map(k=>k+' 가죽')]}
+function giftMaterials(){return Object.keys(materialPatterns).filter(name=>!name.endsWith(' 가죽'))}
 function newGiftPreference(n){let weights=giftPreferenceWeights[Math.max(1,Math.min(10,Math.floor(n.beauty??n.base?.beauty??5)))-1],r=R(1,100),rank=r<=weights[0]?'일반':r<=weights[0]+weights[1]?'황금':'무지개';return {name:pick(giftMaterials()),rank}}
-function desiredGift(n){if(!n||!n.fid||n.fid===s.p.fid)return null;n=personByFid(n.fid)||n;if(!n.desiredGift)n.desiredGift=newGiftPreference(n);for(let q of lifeGroups().get(n.fid)||[])q.desiredGift=n.desiredGift;return n.desiredGift}
+function desiredGift(n){if(!n||!n.fid||n.fid===s.p.fid)return null;n=personByFid(n.fid)||n;if(!n.desiredGift||!giftMaterials().includes(n.desiredGift.name))n.desiredGift=newGiftPreference(n);for(let q of lifeGroups().get(n.fid)||[])q.desiredGift=n.desiredGift;return n.desiredGift}
 function matchingGifts(n){let g=desiredGift(n);return g?s.items.filter(i=>!i.gear&&!i.artifact&&!i.skull&&i.name===g.name&&i.rank===g.rank):[]}
-function giftAllowed(n){return !!(n&&n.fid!==s.p.fid&&n.alive!==false&&!n.taken&&!s.dead&&!s.playerCaptivity&&['home','property','foodArea','manage','job','meeting','rescue','trade','rival'].includes(s.event.type))}
+function giftAllowed(n){return !!(n&&!enemy(n)&&n.fid!==s.p.fid&&n.alive!==false&&!n.taken&&!s.dead&&!s.playerCaptivity&&['home','property','foodArea','manage','job','meeting','rescue','trade','rival'].includes(s.event.type))}
 function givePreferredGift(n){n=personByFid(n?.fid);if(resultBusy()||!giftAllowed(n))return false;let i=matchingGifts(n)[0];if(!i)return false;let amount=socialBalance.gift[i.rank];finishWithoutYear(()=>{s.items.splice(s.items.indexOf(i),1);i.history??=[];i.history.push(s.year+'년: '+n.name+'에게 선물');n.items??=[];n.items.push(i);increaseMutualAffinity(s.p,n,amount);let old=n.desiredGift,next=newGiftPreference(n);if(next.name===old.name&&next.rank===old.rank){let choices=giftMaterials().filter(name=>name!==old.name);next={name:pick(choices),rank:next.rank}}n.desiredGift=next;for(let q of lifeGroups().get(n.fid)||[]){q.desiredGift=next;q.items=n.items}log(n.name+' · '+i.rank+' '+i.name+' 선물 증정 · 호감도 +'+amount+'%p');resultPending.push({item:{...i},title:n.name+'에게 선물',rank:i.rank,target:'people',kind:'item',detail:i.name+' · 호감도 +'+amount+'%p'});scheduleResults()});return true}
-function giftWidget(n,root){n=personByFid(n?.fid);if(!giftAllowed(n))return;let g=desiredGift(n),items=matchingGifts(n),row=document.createElement('div');row.className='giftPreference';let t=document.createElement('span');t.textContent='원하는 선물: '+g.rank+' '+g.name+' · 보유 '+items.length+'개 · 호감도 +'+socialBalance.gift[g.rank]+'%p';row.append(materialIcon(g),t);let b=document.createElement('button');b.textContent='선물하기';b.disabled=!items.length;b.onclick=()=>{if(givePreferredGift(n))personDetails(n)};row.append(b);root.append(row)}
+function giftWidget(n,root,after=null){n=personByFid(n?.fid);if(!giftAllowed(n))return;let g=desiredGift(n),items=matchingGifts(n),row=document.createElement('div');row.className='giftPreference';let t=document.createElement('span');t.textContent='원하는 선물: '+g.rank+' '+g.name+' · 보유 '+items.length+'개 · 호감도 +'+socialBalance.gift[g.rank]+'%p';row.append(materialIcon(g),t);let b=document.createElement('button');b.textContent='선물하기';b.disabled=!items.length;b.onclick=()=>{if(givePreferredGift(n)){if(after)after();else personDetails(n)}};row.append(b);root.append(row)}
 function proposalRecord(n){return s.incomingProposalHistory?.[s.p.fid]?.[n.fid]||null}
 function markProposalRecord(n,value){s.incomingProposalHistory??={};s.incomingProposalHistory[s.p.fid]??={};s.incomingProposalHistory[s.p.fid][n.fid]={...(proposalRecord(n)||{}),...value}}
 function incomingCandidate(n){return !!(n&&n.fid!==s.p.fid&&canMarry(n)&&knownMatchCandidate(n)&&!proposalRecord(n)&&affinity(n,s.p)>=socialBalance.incomingMin&&(n.beauty??n.base?.beauty??0)<=s.p.beauty)}
@@ -97,7 +97,7 @@ function showResultCards(cards){if(!cards.length)return;if(resultActive)return;l
 document.addEventListener('click',e=>{if(resultActive&&!resultActive.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();skipResultCards()}else if(!resultActive&&resultTimer!==null){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('scroll',e=>rememberScroll(e.target),true);
 
-const BUILD=121;
+const BUILD=122;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
