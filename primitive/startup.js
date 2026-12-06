@@ -97,7 +97,7 @@ function showResultCards(cards){if(!cards.length)return;if(resultActive)return;l
 document.addEventListener('click',e=>{if(resultActive&&!resultActive.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();skipResultCards()}else if(!resultActive&&resultTimer!==null){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('scroll',e=>rememberScroll(e.target),true);
 
-const BUILD=123;
+const BUILD=124;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}

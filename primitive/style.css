@@ -56,12 +56,12 @@ main{position:fixed;top:var(--game-vtop,0px);left:0;right:0;height:var(--game-vh
 
 .familyCard{isolation:isolate;white-space:pre-line!important}.familyCard::before{content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.19;display:flex;align-items:center;justify-content:center;font-size:78px;color:#ec9ca8;line-height:1}.family-spouse::before{content:'♥'}.family-concubine::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='26'%3E%3Ctext x='5' y='20' font-size='16' fill='%23e99baa'%3E%E2%99%A5%3C/text%3E%3C/svg%3E");background-size:30px 26px}.family-son::before,.family-daughter::before{content:'♥';font-size:43px;border:4px solid currentColor;border-radius:50%;width:70px;height:70px;inset:50% auto auto 50%;transform:translate(-50%,-50%)}.family-son::before{color:#8cc4f2}.family-daughter::before{color:#f7a5ce}.giftPreference{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid #596a50;border-radius:6px;margin:8px 0}.giftPreference canvas{width:36px;height:36px;flex:none}.giftPreference span{flex:1;font-size:12px}.giftPreference button{flex:none}
 
-/* Resident management: two-column touch cards, never shrink into thin rows. */
-#choices .residentMenuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;flex:0 0 auto;align-items:stretch;padding:3px 1px 8px}
-#choices .residentMenuGrid>.residentMenuTile{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;min-height:76px;width:100%;margin:0;padding:10px 8px;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;font-size:clamp(13px,3.5vw,16px);font-weight:600;line-height:1.35;border:1px solid #65765a;border-radius:7px;background:linear-gradient(160deg,#394d37,#29392b);touch-action:manipulation}
+/* Resident management: maximize horizontal layout while preserving tap targets. */
+#choices .residentMenuGrid{display:grid;grid-template-columns:repeat(var(--resident-cols,5),minmax(0,1fr));gap:5px;width:100%;flex:0 0 auto;align-items:stretch;padding:2px 1px 4px}
+#choices .residentMenuGrid>.residentMenuTile{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;min-height:58px;width:100%;margin:0;padding:5px 3px;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;font-size:clamp(11px,3vw,15px);font-weight:600;line-height:1.25;border:1px solid #65765a;border-radius:7px;background:linear-gradient(160deg,#394d37,#29392b);touch-action:manipulation}
 #choices .residentMenuGrid>.residentMenuTile:active:not(:disabled){background:#516644;border-color:#b9d59b;transform:scale(.98)}
 #choices .residentMenuGrid>.residentMenuTile:disabled{opacity:.46;border-style:dashed}
-#choices .residentMenuGrid>.residentMenuBack{grid-column:1/-1;min-height:56px;background:#303d30;color:#d2d9c6}
+#choices .residentMenuGrid>.residentMenuBack{min-height:58px;background:#303d30;color:#d2d9c6}
 #choices:has(>.residentMenuGrid){overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
 #choices>.giftPreference{flex:0 0 auto}#choices>.giftPreference>button{width:100%;min-height:58px;flex:0 0 100%;text-align:center;font-size:15px;font-weight:600;background:#394d37;border-color:#65765a;border-radius:7px}
-@media(max-width:340px){#choices .residentMenuGrid{gap:6px}#choices .residentMenuGrid>.residentMenuTile{min-height:70px;padding:8px 5px}}
+@media(max-width:340px){#choices .residentMenuGrid{gap:4px}#choices .residentMenuGrid>.residentMenuTile{min-height:54px;padding:4px 2px}}

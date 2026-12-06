@@ -24,7 +24,7 @@ else if(tab==='divorce'){for(let other of m.pairs)button(n.name+' · '+other.nam
 else if(tab==='adopt'){button(n.sex==='여'?'양녀로 편입':'양자로 편입',()=>adoptPerson(n),!canAdopt(n));button('돌아가기',go('root'))}
 else if(tab==='gift'){giftWidget(n,root,()=>renderResidentMenu(n,'gift'));button('돌아가기',go('root'))}
 else if(tab==='special'){if(n.enslaved)button('해방',()=>{release(n);s.event={type:'manage'};render()});if(enemy(n))button('사살',()=>{if(confirm(n.name+' 사살?')){kill(n);s.event={type:'manage'};render()}});button('돌아가기',go('root'))}
-let grid=document.createElement('div');grid.className='residentMenuGrid';for(let b of [...root.children].filter(el=>el.tagName==='BUTTON')){b.classList.add('residentMenuTile');if(b.textContent==='돌아가기')b.classList.add('residentMenuBack');grid.append(b)}root.append(grid);restoreChoices('resident:'+n.fid+':'+tab)}
+let grid=document.createElement('div');grid.className='residentMenuGrid';for(let b of [...root.children].filter(el=>el.tagName==='BUTTON')){b.classList.add('residentMenuTile');if(b.textContent==='돌아가기')b.classList.add('residentMenuBack');grid.append(b)}let count=grid.children.length;grid.style.setProperty('--resident-cols',String(count<=5?Math.max(1,count):Math.min(5,Math.ceil(count/2))));root.append(grid);restoreChoices('resident:'+n.fid+':'+tab)}
 function residentActions(n){renderResidentMenu(n)}
 
 
