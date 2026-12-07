@@ -23,7 +23,7 @@ async function cloud(write){
  if(!res.ok)throw Error('HTTP '+res.status);
  const data=await res.json(), decoded=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
  const v=GameData.decode(decoded).state;if(!biomes.includes(v.biome))throw Error('지원하지 않는 문명권');await GameStore.backupCurrent();
- const previous=s;try{s=v;gameReady=false;render();gameReady=true;save();status.textContent='GitHub 불러오기 완료'}catch(err){s=previous;gameReady=false;try{render();gameReady=true;save()}catch(_){}throw Error('게임 데이터 실행 오류: '+err.message)}
+ const previous=s;try{resetRuntimeTransition();s=v;s.statusCardState=null;gameReady=false;render();gameReady=true;save();status.textContent='GitHub 불러오기 완료'}catch(err){s=previous;gameReady=false;try{render();gameReady=true;save()}catch(_){}throw Error('게임 데이터 실행 오류: '+err.message)}
  }
  }catch(e){status.textContent='실패: '+e.message+(String(e.message).startsWith('HTTP ')?' · 인증키와 저장소 권한을 확인하세요.':'')}finally{cloudBusy=false}
 }
