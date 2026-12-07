@@ -1,6 +1,6 @@
 // npc.js
 function npc(type='meeting',forcedSex=null){let female={raid:10,chief:10,rival:30,trade:40,rescue:60}[type]??50;let sex=forcedSex==='남'||forcedSex==='여'?forcedSex:(R(1,100)<=female?'여':'남');let n={id:nextNpcId(),name:newName(sex),sex,age:R(18,35),beauty:weightedStat(),power:weightedStat(),cunning:weightedStat(),speech:weightedStat(),hp:30,luck:R(0,100),affection:0,trait:pick(traits),alive:true,items:[],history:[]};n.fid='n'+n.id;n.history.push(s.year+'년: '+s.biome+' 부족에서 등장');s.people.push(n);distinguishNames();return n}
-function enemy(n){return !!n&&(s.enemies.includes(captorPersonId(n))||isKnownCaptor(n))}
+function enemy(n){return !!n&&(s.enemies.includes(captorPersonId(n))||(!(s.fatherLineage?.fid===n.fid&&s.fatherLineage.friendly)&&isKnownCaptor(n)))}
 function record(n,t){n.history??=[];n.history.push(s.year+'년: '+t);log(n.name+' · '+t)}
 function release(n,immediate=false){n.enslaved=false;n.resident=!immediate&&R(1,100)<=45;setAffinity(n,s.p,Math.max(affinity(n,s.p),70));n.job='food';n.captor=null;n.released=true;record(n,n.resident?'해방 후 '+residentTitle()+'으로 정착':'석방되어 떠남')}
 function samePartnerPerson(a,b){return !!a&&!!b&&(a===b||(a.fid!=null&&b.fid!=null&&a.fid===b.fid)||(a.id!=null&&a.id===(b.npcId??b.id))||(b.id!=null&&b.id===(a.npcId??a.id)))}
