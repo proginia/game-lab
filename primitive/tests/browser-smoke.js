@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>{closeModal();s.event={type:'home'};startWar();render();cancelResultCards();openWarInfo()});assert.ok(await page.locator('#overlay').isVisible());
    await page.evaluate(()=>{closeModal();s.event={type:'home'};render();cancelResultCards()});
    const metrics=await page.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,integrity:GameData.inspect(s).errors,build:BUILD}));
-   assert.equal(metrics.documentWidth,metrics.width);assert.deepEqual(metrics.integrity,[]);assert.equal(metrics.build,140);assert.deepEqual(errors,[]);
+   assert.equal(metrics.documentWidth,metrics.width);assert.deepEqual(metrics.integrity,[]);assert.equal(metrics.build,141);assert.deepEqual(errors,[]);
    console.log('Mobile browser smoke PASS',viewport,metrics);await context.close();
   }
  }finally{if(browser)await browser.close();server.close()}
