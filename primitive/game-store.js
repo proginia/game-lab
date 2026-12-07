@@ -18,8 +18,9 @@ const GameStore=(()=>{
  function flush(){return queue}
  function exportSave(s,version){return JSON.stringify(GameData.snapshot(s,version,false))}
  async function backupCurrent(){await flush().catch(()=>{});let raw=await readSlot('current');if(raw)await writeSlot('manual-backup-'+Date.now(),raw)}
- async function restoreBackup(){await flush().catch(()=>{});let raw=await readSlot('backup');if(!raw){raw=await readSlot('legacy-source');if(!raw)throw Error('복구 가능한 백업이 없습니다')}let restored=GameData.decode(raw),current=await readSlot('current');if(current){await writeSlot('quarantine-'+Date.now(),current);try{let currentMeta=JSON.parse(current),meta=GameData.context(restored.state).meta;if(currentMeta.saveId===meta.saveId&&Number.isInteger(currentMeta.revision))meta.revision=Math.max(meta.revision,currentMeta.revision)}catch(_){}}skipBackupOnce=true;blocked=false;lastError='';return restored.state}
+ async function backupSuccession(s,version){await flush();let raw=exportSave(s,version);await withTimeout(writeSlot('succession',raw),8000,'계승 백업 시간 초과')}
+ async function restoreBackup(slot='backup'){await flush().catch(()=>{});let raw=await readSlot(slot);if(!raw){if(slot==='succession')throw Error('계승 백업이 없습니다');raw=await readSlot('legacy-source');if(!raw)throw Error('복구 가능한 백업이 없습니다')}let restored=GameData.decode(raw),current=await readSlot('current');if(current){await writeSlot('quarantine-'+Date.now(),current);try{let currentMeta=JSON.parse(current),meta=GameData.context(restored.state).meta;if(currentMeta.saveId===meta.saveId&&Number.isInteger(currentMeta.revision))meta.revision=Math.max(meta.revision,currentMeta.revision)}catch(_){}}skipBackupOnce=true;blocked=false;lastError='';return restored.state}
  function allowNewGame(){blocked=false;lastError=''}
  function status(){return {mode,blocked,lastError,pending}}
- return {load,save,flush,exportSave,backupCurrent,restoreBackup,allowNewGame,status};
+ return {load,save,flush,exportSave,backupCurrent,backupSuccession,restoreBackup,allowNewGame,status};
 })();

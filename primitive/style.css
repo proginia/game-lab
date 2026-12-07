@@ -65,3 +65,7 @@ main{position:fixed;top:var(--game-vtop,0px);left:0;right:0;height:var(--game-vh
 #choices:has(>.residentMenuGrid){overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0}
 #choices>.giftPreference{flex:0 0 auto}#choices>.giftPreference>button{width:100%;min-height:58px;flex:0 0 100%;text-align:center;font-size:15px;font-weight:600;background:#394d37;border-color:#65765a;border-radius:7px}
 @media(max-width:340px){#choices .residentMenuGrid{gap:4px}#choices .residentMenuGrid>.residentMenuTile{min-height:54px;padding:4px 2px}}
+
+#warWarning{color:#ffe09a;background:#4d3d26;border:1px solid #aa884b;border-radius:5px;padding:5px;font-size:11px}#inlineDetails .personGroupTitle{display:block;margin:8px 0 3px}.annualEstimate{font-size:11px;line-height:1.3;color:#c8ceb7}.listControls{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.listControls select{min-width:0;max-width:100%;padding:3px;background:#343e35;color:#eee;border:1px solid #65765a}.formerControlled{border-color:#d3b86b!important}
+
+#logFilter{max-width:100%;font-size:11px;background:#303c32;color:#eee}#choices>.listControls{flex:none;display:flex;justify-content:flex-end;font-size:11px}#choices>.listControls button{width:auto;min-height:24px;padding:3px 6px;flex:none}.annualEstimate span{font-weight:700}
