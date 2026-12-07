@@ -1,4 +1,4 @@
-# 태초의 혈통 — 1단계 통합 QA (v0.138)
+# 태초의 혈통 — 1단계 통합 QA (v0.139)
 
 기준: v0.136 (66bead5738e5b91c33d38ab1882e18750632d062). 변경 범위: 기존 원시시대 기능의 오류 수정 및 회귀 검증. 신규 시대 콘텐츠, 일반 주민 장비, 신규 유물, 전쟁 밸런스 개편은 제외했다.
 
@@ -80,7 +80,7 @@
 ## 자동화 및 데이터 검사
 
 실행: `node primitive/tests/data-regression.js`, `node primitive/tests/data-regression.js --long`.
-기존 canonical identities/legacy/save 테스트 2개 묶음 및 상태/대리전/특수계승 17개, 통합 22개, 추가 저장/상태 10개 검증이 통과했다.
+기존 canonical identities/legacy/save 테스트 2개 묶음 및 상태/대리전/특수계승 17개, 통합 22개, 추가 저장/상태 12개 검증이 통과했다.
 10,000년 테스트는 식량 확보 및 매 25년 테스트 후계자 생성으로 정상 혈통 종료를 방지하는 **테스트 전용** 내구성 시나리오이다. 실제 전체 UI 플레이가 아니다.
  
 | 누적 연도 | 세대 | 등록 인물 | 활성 인물 | 아이템 | 저장 바이트 | 무결성 오류 |
@@ -109,4 +109,4 @@
 6. 이번 릴리스는 안정화 수정본이다. 실제 모바일 및 클라우드 저장 검증이 남았으므로 **1단계 최종 완료는 보류**한다.
 
 변경 파일: runtime/family.js, runtime/info.js, runtime/extensions.js, runtime/world.js, runtime/turns.js, runtime/life.js, runtime/npc.js, runtime/ui.js, runtime/startup.js, index.html, game-data.js, tests/data-regression.js, runtime/editor.js, runtime/cloud.js, tests/browser-smoke.js, tests/qa-stage1.md.
-후속 v0.138: 타이틀 픽셀 배경 및 신규 룰렛 마스킹 보완. 변경 파일에 style.css 추가.\n최종 버전: v0.138.
+후속 v0.138: 타이틀 픽셀 배경 및 신규 룰렛 마스킹 보완. 변경 파일에 style.css 추가.\n후속 v0.139: 기존 세이브의 사망 주민 활성·배치 상태 및 누락 능력치 정규화 회귀 검증 추가.\n최종 버전: v0.139.
