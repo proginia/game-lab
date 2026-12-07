@@ -1,4 +1,4 @@
-# Data architecture migration — v0.132 / schema 2
+# Data architecture migration — v0.133 / schema 2
 
 ## Scope
 
@@ -32,4 +32,4 @@ All values are one Node run, including the test VM/heap and retained logs. Expan
 
 A read-only real schema-1 fixture (34 years, 1 generation, 22 external/person-list entries, 1 child, 13 inventory items, 4 warehouse items) preserved all checked counts and resources. Migration and schema-2 roundtrip: zero integrity errors and conflicts. Original formatted file 34,109 bytes; old compact envelope 21,655 bytes; new compact envelope 24,009 bytes. Metadata and retained history can make small compact saves slightly larger. Actual save was not overwritten by the test.
 
-Sequential script loading, canonical married/resident identity, birth, succession, item transfer, facility ID persistence, legacy conflict handling, save/load and backup recovery were tested. IndexedDB adapter was exercised with a simulated API; actual browser/device IndexedDB and all interactive scenario branches still need physical-device regression. The editor integrity report is read-only.
+Sequential script loading, canonical married/resident identity, birth, succession, item transfer, facility ID persistence, legacy conflict handling, save/load and backup recovery were tested. IndexedDB adapter was exercised with a simulated API. A real isolated headless Edge browser confirmed initial load, legacy preservation, fallback save and reload with zero integrity errors after adding the IndexedDB connection timeout; the test environment did not complete a native IndexedDB connection. A successful native IndexedDB connection on actual target devices and all interactive scenario branches still need physical-device regression. The editor integrity report is read-only.
