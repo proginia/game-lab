@@ -1,0 +1,114 @@
+/* Canonical entities and versioned wire representation. No browser or renderer dependencies. */
+const GameData=(()=>{
+ 'use strict';
+ const SCHEMA=2, roles=['people','kids','relatives','partners','ancestors','familyArchive'], contexts=new WeakMap();
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const copy=v=>JSON.parse(JSON.stringify(v));
+ const validId=v=>typeof v==='string'&&v.length>0&&!['__proto__','constructor','prototype'].includes(v);
+ const uid=()=>globalThis.crypto?.randomUUID?.()||('save-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const stamp=()=>new Date().toISOString();
+ function basic(s){if(!s||typeof s!=='object'||!s.p||!s.event||!Number.isFinite(s.year)||!Number.isInteger(s.gen)||s.gen<1||!['history','items','people','kids','buildings','ancestors'].every(k=>Array.isArray(s[k])))throw Error('지원하지 않는 게임 데이터 형식');return s}
+ function legacyIds(s){s.p.fid??='p'+s.gen;for(let [i,n] of s.ancestors.entries())n.fid??='p'+(i+1);for(let n of s.people)n.fid??=n.id!=null?'n'+n.id:undefined;for(let [i,n] of s.kids.entries())n.fid??='k'+s.gen+'-'+i;for(let n of [...(s.relatives||[]),...(s.partners||[]),...(s.familyArchive||[]),...s.ancestors.map(a=>a.spouse),s.spouse].filter(Boolean))n.fid??=(n.npcId??n.id)!=null?'n'+(n.npcId??n.id):undefined}
+ function attach(s,meta=null,prior=null){
+  basic(s);if(contexts.has(s))return contexts.get(s);
+  legacyIds(s);let legacyLuck=new Map();for(let n of [s.p,...s.people,...(s.partners||[]),...s.kids,...(s.relatives||[]),...s.ancestors,...(s.familyArchive||[]),s.spouse,...s.ancestors.map(a=>a.spouse)])if(n?.fid&&Number.isInteger(n.luck))legacyLuck.set(n.fid,n.luck);let ctx={entities:new Map(),groups:new Map(),active:new Set(),itemTable:new Map(),births:new Map(),roleLists:{},conflicts:prior?.conflicts||[],facilities:prior?.facilities||[],meta:meta||{saveId:uid(),revision:0,createdAt:stamp(),savedAt:null},nextLegacy:1,nextNpc:Math.max(1,s.nextNpcIdCounter||1),nextFacility:Math.max(1,s.nextFacilityId||1),nextEvent:Math.max(1,s.nextHistoryId||1),eventIds:prior?.eventIds||[],definitions:null};contexts.set(s,ctx);
+  const owning=new Map();
+  function conflict(type,id,field,a,b){let record={type,id,field,kept:a,other:b};try{ctx.conflicts.push(copy(record))}catch(_){ctx.conflicts.push({type,id,field,description:'순환 참조로 원본 백업 참조 필요'})}}
+  function noteBirth(n,old,next){if(old&&ctx.births.has(old))ctx.births.get(old).delete(n.fid);if(next){if(!ctx.births.has(next))ctx.births.set(next,new Set());ctx.births.get(next).add(n.fid)}}
+  function addChar(n,role='runtime',migrate=false){
+   if(!n||typeof n!=='object')return null;let id=n.fid;if(!validId(id)){id='legacy:'+ctx.nextLegacy++;while(ctx.entities.has(id))id='legacy:'+ctx.nextLegacy++;n.fid=id}
+   const numeric=Number(n.id??n.npcId??(/^n(\d+)$/.exec(id)||[])[1]);if(Number.isFinite(numeric))ctx.nextNpc=Math.max(ctx.nextNpc,Math.floor(numeric)+1);
+   let existing=ctx.entities.get(id);if(existing===n)return n;
+   if(existing){
+    for(let [k,v] of Object.entries(n)){if(k==='fid'||k==='spouse'||k==='items')continue;if(v===undefined)continue;if(existing[k]==null){existing[k]=v;continue}
+     if(k==='history'){existing.history=[...new Set([...(existing.history||[]),...(Array.isArray(v)?v:[])])];continue}
+     if(k==='traits'||k==='latentTraits'){existing[k]={...(v||{}),...(existing[k]||{})};continue}
+     if(k==='birthCount'){existing[k]=Math.max(existing[k]||0,v||0);continue}
+     if(k==='menopause'){existing[k]=!!(existing[k]||v);continue}
+     if(k==='alive'&&existing!==ctx.player&&v===false){existing.alive=false;continue}
+     if(k==='hp'&&existing!==ctx.player&&Number.isFinite(v)&&Number.isFinite(existing.hp)){if(migrate&&existing.hp!==v)conflict('character',id,k,Math.min(existing.hp,v),Math.max(existing.hp,v));existing.hp=Math.min(existing.hp,v);continue}
+     if(k==='relation'&&role==='relatives'){existing[k]=v;continue}
+     if(migrate&&JSON.stringify(existing[k])!==JSON.stringify(v))conflict('character',id,k,existing[k],v)
+    }
+    if(Array.isArray(n.items)&&n.items!==existing.items){existing.items??=[];for(let i of n.items){if(!existing.items.some(x=>x.id!=null&&x.id===i.id))existing.items.push(i);else if(migrate){let first=existing.items.find(x=>x.id===i.id);if(JSON.stringify(first)!==JSON.stringify(i))conflict('item-copy',i.id,'record',first,i)}}}
+    if(n.spouse&&!existing.spouse)existing.spouse=n.spouse;
+    return existing
+   }
+   n.birthYear??=Number.isFinite(n.born)?n.born:Number.isFinite(n.age)?s.year-n.age:undefined;ctx.entities.set(id,n);ctx.groups.set(id,[n]);let alive=n.alive;Object.defineProperty(n,'alive',{enumerable:true,configurable:true,get:()=>alive,set:v=>{alive=v;if(v===false)ctx.active.delete(id);else ctx.active.add(id)}});if(alive!==false)ctx.active.add(id);let mother=n.mother;Object.defineProperty(n,'mother',{enumerable:true,configurable:true,get:()=>mother,set:v=>{noteBirth(n,mother,v);mother=v}});noteBirth(n,null,mother);if(ctx.itemReady)installItems(n,'items',n.items||[]);
+   return n
+  }
+  ctx.player=addChar(s.p,'player',true);
+  for(let k of roles){const raw=s[k]||[];ctx.roleLists[k]=raw.map(n=>addChar(n,k,true))}
+  // Historical spouse fields are references; their own records may not be in another list.
+  for(let a of ctx.roleLists.ancestors)if(a.spouse)a.spouse=addChar(a.spouse,'ancestor-spouse',true);
+  ctx.spouse=addChar(s.spouse,'spouse',true);
+  if(!ctx.roleLists.partners.length&&ctx.spouse)ctx.roleLists.partners.push(ctx.spouse);
+  if(prior?.extraCharacters)for(let n of prior.extraCharacters)addChar(n,'history',true);for(let [id,luck] of legacyLuck)if(ctx.entities.has(id))ctx.entities.get(id).luck=luck;
+  function uniqueRole(a){let seen=new Set();return a.filter(n=>{if(!n||seen.has(n.fid))return false;seen.add(n.fid);return true})}
+  function roleArray(a){a=uniqueRole(a);return new Proxy(a,{get(t,k,r){if(k==='push')return (...values)=>{for(let raw of values){let n=addChar(raw,'runtime');if(n&&!t.some(x=>x.fid===n.fid))t.push(n)}return t.length};return Reflect.get(t,k,r)},set(t,k,v){if(typeof k==='string'&&/^\d+$/.test(k)&&v&&typeof v==='object')v=addChar(v,'runtime');return Reflect.set(t,k,v)}})}
+  for(let k of roles){ctx.roleLists[k]=roleArray(ctx.roleLists[k]);Object.defineProperty(s,k,{enumerable:true,configurable:true,get:()=>ctx.roleLists[k],set:v=>{ctx.roleLists[k]=roleArray((v||[]).map(n=>addChar(n,k)))}})}
+  for(let k of ['p','spouse']){let key=k==='p'?'player':'spouse';Object.defineProperty(s,k,{enumerable:true,configurable:true,get:()=>ctx[key],set:v=>{ctx[key]=addChar(v,k)}})}
+  ctx.addChar=addChar;
+  // Stable, never-reused item IDs. Keep removed instances for history.
+  let next=Math.max(1,Number(s.nextItem)||1);
+  const pools=[['inventory',s.items],['warehouse',s.warehouse??=[]],...[...ctx.entities].map(([id,n])=>['character:'+id,n.items??=[]])];
+  for(let [,pool] of pools)for(let i of pool)if(Number.isFinite(Number(i.id)))next=Math.max(next,Number(i.id)+1);
+  if(prior?.itemRecords)for(let i of prior.itemRecords){ctx.itemTable.set(String(i.id),i);next=Math.max(next,Number(i.id)+1||0)}
+  function addItem(i){if(!i||typeof i!=='object')throw Error('잘못된 아이템');if(i.id==null)i.id=Math.max(next,Number(s.nextItem)||1);next=Math.max(next,Number(i.id)+1||0);s.nextItem=Math.max(Number(s.nextItem)||1,next);let key=String(i.id),old=ctx.itemTable.get(key);if(old&&old!==i){if(JSON.stringify(old)!==JSON.stringify(i))conflict('item',key,'record',old,i);return old}ctx.itemTable.set(key,i);return i}
+  for(let [owner,pool] of pools){let keep=[];for(let i of pool){let item=addItem(i),id=String(item.id);if(owning.has(id)){conflict('ownership',id,'owner',owning.get(id),owner);continue}owning.set(id,owner);keep.push(item)}pool.splice(0,pool.length,...keep)}
+  s.nextItem=Math.max(Number(s.nextItem)||1,next);ctx.addItem=addItem;
+  function itemArray(a,owner){return new Proxy(a,{set(t,k,v){if(typeof k==='string'&&/^\d+$/.test(k)&&v&&typeof v==='object'){if(!ctx.itemTable.has(String(v.id))&&!v.originatorId){let id=owner===s?ctx.player?.fid:owner.fid;if(id)v.originatorId=id}v=addItem(v)}return Reflect.set(t,k,v)}})}
+  function installItems(o,k,initial){let arr=itemArray(initial.map(addItem),o);Object.defineProperty(o,k,{enumerable:true,configurable:true,get:()=>arr,set:v=>{arr=itemArray((v||[]).map(addItem),o)}})}
+  installItems(s,'items',s.items);installItems(s,'warehouse',s.warehouse);for(let n of ctx.entities.values())installItems(n,'items',n.items||[]);ctx.itemReady=true;
+  for(let n of ctx.entities.values())if(n.alive===false&&n!==ctx.player)n.hp=0;
+  for(let u of s.familyUnions||[])u.id??=relationId(u.a,u.b);
+  s.nextNpcIdCounter=Math.max(ctx.nextNpc,1);s.nextFacilityId=ctx.nextFacility;s.nextHistoryId=ctx.nextEvent;
+  return ctx
+ }
+ function context(s){return contexts.get(s)||attach(s)}
+ function records(s){return [...context(s).entities.values()]}
+ function groups(s){return context(s).groups}
+ function active(s){let ctx=context(s);return [...ctx.active].map(id=>ctx.entities.get(id)).filter(Boolean)}
+ function byId(s,id){return context(s).entities.get(id)||null}
+ function nextNpcId(s){let c=context(s),id=Math.max(c.nextNpc,s.nextNpcIdCounter||1);c.nextNpc=id+1;s.nextNpcIdCounter=id+1;return id}
+ function transfer(s,item,from,to){if(!item||!Array.isArray(from)||!Array.isArray(to))return false;let at=from.indexOf(item);if(at<0)at=from.findIndex(i=>i.id===item.id);if(at<0)return false;if(from===to)return true;if(to.some(i=>i.id===item.id))throw Error('아이템 중복 소유: '+item.id);from.splice(at,1);to.push(context(s).addItem(item));return true}
+ function relationId(a,b){return 'union:'+JSON.stringify([a,b].sort())}
+ function addFacility(s,kind){let c=context(s);s.buildings.push(kind);c.facilities.push({id:'facility:'+c.nextFacility++,kind,workers:[]});s.nextFacilityId=c.nextFacility}
+ function clearFacilities(s){context(s).facilities=[];s.buildings=[]}
+ function historyPush(s,line){let c=context(s);syncHistory(s);s.history.push(line);c.eventIds.push('history:'+c.nextEvent++);s.nextHistoryId=c.nextEvent}
+ function historyRemove(s,i){let c=context(s);syncHistory(s);s.history.splice(i,1);c.eventIds.splice(i,1)}
+ function itemKind(i){return i.artifact?'artifact:'+i.artifact:i.gear?'gear:'+i.gear:i.skull?'skull:'+i.skull:i.hide?'hide:'+i.hide:'material:'+i.name}
+ function syncFacilities(s){let c=context(s),old=c.facilities.slice(),next=[];for(let kind of s.buildings){let at=old.findIndex(f=>f.kind===kind),f=at<0?{id:'facility:'+c.nextFacility++,kind}:old.splice(at,1)[0];next.push({...f,workers:[...(f.workers||[])]})}const jobs={'창고':'warehouse','밭':'farm','가축우리':'livestock','작업장':'workshop','경비초소':'guard'};for(let [kind,job] of Object.entries(jobs)){let facilities=next.filter(f=>f.kind===kind),workers=s.people.filter(n=>n.alive&&n.resident&&n.job===job);let available=new Set(workers.map(n=>n.fid));for(let f of facilities){let previous=f.workers.find(id=>available.has(id));f.workers=previous?[previous]:[];if(previous)available.delete(previous)}for(let f of facilities)if(!f.workers.length&&available.size){let id=available.values().next().value;f.workers=[id];available.delete(id)}}c.facilities=next;s.nextFacilityId=c.nextFacility;return next}
+ function syncHistory(s){let c=context(s);while(c.eventIds.length<s.history.length)c.eventIds.push('history:'+c.nextEvent++);if(c.eventIds.length>s.history.length)c.eventIds.length=s.history.length;s.nextHistoryId=c.nextEvent;return c.eventIds}
+ function snapshot(s,gameVersion,advance=true){const c=context(s),itemOwners={},inventoryIds=[],warehouseIds=[],characterItems={};let addPool=(owner,pool,out)=>{for(let raw of pool||[]){let item=c.addItem(raw),id=String(item.id);if(own(itemOwners,id))throw Error('아이템 중복 소유: '+id);itemOwners[id]=owner;out.push(id)}};
+  addPool('inventory',s.items,inventoryIds);addPool('warehouse',s.warehouse,warehouseIds);for(let [id,n] of c.entities){let ids=[];addPool('character:'+id,n.items,ids);if(ids.length)characterItems[id]=ids}
+  let characters=Object.create(null);for(let [id,n] of c.entities){let {items,spouse,...plain}=n;characters[id]={...plain,...(spouse?.fid?{spouseId:spouse.fid}:{})}}
+  let items=Object.create(null);for(let [id,i] of c.itemTable){let owner=itemOwners[id]||null;items[id]={...i,kindId:itemKind(i),owner,ownerId:owner?.startsWith('character:')?owner.slice(10):owner==='inventory'?s.p.fid:null}}
+  let activeIds=active(s).filter(n=>n!==s.p||s.p.hp>0&&!s.dead).map(n=>n.fid),activeSet=new Set(activeIds);let references={playerId:s.p.fid,spouseId:s.spouse?.fid||null,activeCharacterIds:activeIds,historicalCharacterIds:[...c.entities.keys()].filter(id=>!activeSet.has(id)),residentIds:s.people.filter(n=>n.alive&&n.resident).map(n=>n.fid)};for(let k of roles)references[k+'Ids']=s[k].map(n=>n.fid);
+  const omit=new Set(['p','spouse','items','warehouse','buildings',...roles]);let state={};for(let [k,v] of Object.entries(s))if(!omit.has(k))state[k]=v;
+  const facilities=syncFacilities(s),historyIds=syncHistory(s);state.nextFacilityId=s.nextFacilityId;state.nextHistoryId=s.nextHistoryId;state.nextItem=s.nextItem;
+  const now=stamp(),m={...c.meta,revision:c.meta.revision+(advance?1:0),savedAt:advance?now:c.meta.savedAt||now};if(advance)c.meta=m;
+  return {schemaVersion:SCHEMA,gameVersion:String(gameVersion),...m,year:s.year,generation:s.gen,state,characters,references,items,inventoryIds,warehouseIds,characterItems,facilities,historyIds,conflicts:c.conflicts}
+ }
+ function decode(raw){let e=typeof raw==='string'?JSON.parse(raw):raw;if(e?.schema===1&&e.state)e=e.state;
+  if(e?.schemaVersion==null){basic(e);attach(e);return {state:e,migrated:true}}
+  if(e.schemaVersion!==SCHEMA)throw Error('지원하지 않는 저장 버전: '+e.schemaVersion);
+  if(!e.state||!e.characters||!e.references||!e.items||!validId(e.saveId)||!Number.isInteger(e.revision)||e.revision<0||!Array.isArray(e.facilities)||!Array.isArray(e.inventoryIds)||!Array.isArray(e.warehouseIds)||!e.characterItems||!roles.every(k=>Array.isArray(e.references[k+'Ids']))||e.year!==e.state.year||e.generation!==e.state.gen||!Number.isFinite(Date.parse(e.createdAt))||!Number.isFinite(Date.parse(e.savedAt)))throw Error('저장 데이터 구조 오류');
+  let c=e.characters,refs=e.references,table=e.items,rawItems=Object.create(null);for(let [id,i] of Object.entries(table)){if(String(i.id)!==id)throw Error('아이템 ID 불일치: '+id);let {kindId,owner,ownerId,...rest}=i;rawItems[id]=rest}
+  let entities=Object.create(null);for(let [id,n] of Object.entries(c)){if(!validId(id)||n.fid!==id)throw Error('인물 ID 불일치: '+id);let {spouseId,...plain}=n;entities[id]=plain}
+  const get=id=>{if(!own(entities,id))throw Error('존재하지 않는 인물: '+id);return entities[id]},item=id=>{if(!own(rawItems,String(id)))throw Error('존재하지 않는 아이템: '+id);return rawItems[String(id)]};
+  for(let [id,n] of Object.entries(c)){if(n.spouseId)entities[id].spouse=get(n.spouseId);entities[id].items=(e.characterItems?.[id]||[]).map(item)}
+  let usedItems=new Set();for(let [owner,ids] of [['inventory',e.inventoryIds||[]],['warehouse',e.warehouseIds||[]],...Object.entries(e.characterItems||{}).map(([id,ids])=>['character:'+id,ids])])for(let id of ids){let key=String(id);if(!own(table,key)||usedItems.has(key)||table[key].owner!==owner)throw Error('아이템 소유권 불일치: '+key);usedItems.add(key)}
+  let s={...e.state,p:get(refs.playerId),spouse:refs.spouseId?get(refs.spouseId):null,items:(e.inventoryIds||[]).map(item),warehouse:(e.warehouseIds||[]).map(item),buildings:e.facilities.map(f=>f.kind)};
+  for(let k of roles)s[k]=(refs[k+'Ids']||[]).map(get);
+  basic(s);attach(s,{saveId:e.saveId,revision:e.revision,createdAt:e.createdAt,savedAt:e.savedAt},{conflicts:e.conflicts||[],facilities:e.facilities,eventIds:e.historyIds,extraCharacters:Object.values(entities),itemRecords:Object.values(rawItems)});return {state:s,migrated:false}
+ }
+ function inspect(s){let c=context(s),errors=[],seen=new Map(),artifacts=new Map(),add=(type,id,detail)=>errors.push({type,id,detail});for(let k of roles){let used=new Set();for(let n of s[k]){if(used.has(n.fid))add('duplicate-role',n.fid,k);used.add(n.fid);if(c.entities.get(n.fid)!==n)add('noncanonical-character',n.fid,k)}}if(!s.p||c.entities.get(s.p.fid)!==s.p)add('player',s.p?.fid,'현재 플레이어 참조');for(let [id,n] of c.entities){for(let key of ['father','mother','adoptiveParent','killerFid'])if(n[key]&&(!c.entities.has(n[key])||n[key]===id))add('character-reference',id,key+': '+n[key]);if(n.alive===false&&n.resident&&n.job!=='idle')add('dead-worker',id,n.job);if(n.resident&&n.job&&['guard','warehouse','farm','livestock','workshop'].includes(n.job)&&!s.buildings.includes(({guard:'경비초소',warehouse:'창고',farm:'밭',livestock:'가축우리',workshop:'작업장'})[n.job]))add('facility-reference',id,n.job)}
+  for(let u of s.familyUnions||[])if(u.a===u.b||!c.entities.has(u.a)||!c.entities.has(u.b))add('marriage-reference',u.id||u.a,u.b);
+  for(let [owner,pool] of [['inventory',s.items],['warehouse',s.warehouse],...[...c.entities].map(([id,n])=>[id,n.items])])for(let i of pool||[]){let id=String(i.id);if(seen.has(id))add('duplicate-item',id,seen.get(id)+' / '+owner);seen.set(id,owner);if(i.artifact){if(artifacts.has(i.artifact))add('duplicate-artifact',id,i.artifact);artifacts.set(i.artifact,id)}}
+  for(let [slot,id] of Object.entries(s.equipment||{}))if(id!=null&&!s.items.some(i=>i.id===id&&i.gear))add('equipment-reference',id,slot);let numeric=new Map();for(let n of c.entities.values()){let id=n.id??n.npcId;if(id==null)continue;if(numeric.has(id)&&numeric.get(id)!==n.fid)add('duplicate-numeric-character-id',id,numeric.get(id)+' / '+n.fid);numeric.set(id,n.fid)}for(let id of s.enemies||[])if(!numeric.has(id))add('enemy-reference',id,'원수');for(let id of [...(s.event?.ids||[]),...(s.event?.id!=null?[s.event.id]:[]),...(s.playerCaptivity?.id!=null?[s.playerCaptivity.id]:[])])if(!numeric.has(id))add('event-reference',id,'이벤트/포로');if(s.pendingIncomingProposal?.targetFid&&!c.entities.has(s.pendingIncomingProposal.targetFid))add('proposal-reference',s.pendingIncomingProposal.targetFid,'청혼');let facilityIds=new Set(),workerIds=new Set();for(let f of c.facilities){if(facilityIds.has(f.id))add('duplicate-facility',f.id,f.kind);facilityIds.add(f.id);for(let id of f.workers||[]){if(!c.entities.has(id))add('facility-worker-reference',id,f.id);if(workerIds.has(id))add('duplicate-worker-assignment',id,f.id);workerIds.add(id)}}let dogs=new Set();for(let dog of s.dogs||[]){if(dog.id==null||dogs.has(dog.id))add('duplicate-animal-id',dog.id,'개');dogs.add(dog.id)}if(!validId(c.meta.saveId)||!Number.isInteger(c.meta.revision)||c.meta.revision<0)add('save-metadata',c.meta.saveId,'revision');
+  let activeCount=active(s).filter(n=>n!==s.p||s.p.hp>0&&!s.dead).length;return {errors,conflicts:c.conflicts.slice(),characters:c.entities.size,active:activeCount,historical:c.entities.size-activeCount,items:c.itemTable.size}
+ }
+ function compare(a,b){if(!a||!b)return 'missing';if(a.saveId!==b.saveId)return 'different-save';if(a.revision===b.revision)return JSON.stringify(a)===JSON.stringify(b)?'identical':'conflict';return 'diverged'} // revision alone never authorizes replacement
+ return {SCHEMA,attach,context,records,groups,active,byId,nextNpcId,transfer,snapshot,decode,inspect,compare,syncFacilities,relationId,addFacility,clearFacilities,historyPush,historyRemove};
+})();
