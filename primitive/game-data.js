@@ -78,7 +78,71 @@ const GameData=(()=>{
  function historyPush(s,line){let c=context(s);syncHistory(s);s.history.push(line);c.eventIds.push('history:'+c.nextEvent++);s.nextHistoryId=c.nextEvent}
  function historyRemove(s,i){let c=context(s);syncHistory(s);s.history.splice(i,1);c.eventIds.splice(i,1)}
  function itemKind(i){return i.artifact?'artifact:'+i.artifact:i.gear?'gear:'+i.gear:i.skull?'skull:'+i.skull:i.hide?'hide:'+i.hide:'material:'+i.name}
- function isResident(s,n){return !!(n&&n.fid!==s.p.fid&&n.alive!==false&&(n.hp==null||n.hp>0)&&n.resident&&!n.independent&&!n.abducted&&!n.taken&&!n.captor&&n.captiveAt==null)}
+ function characterAlive(n){return !!n&&n.alive!==false&&(n.hp==null||n.hp>0)}
+ function canLiveInVillage(s,n){
+  return characterAlive(n)&&n.fid!==s.p.fid&&!n.independent&&!n.abducted&&!n.taken&&!n.captor&&n.captiveAt==null;
+ }
+ function isResident(s,n){return canLiveInVillage(s,n)&&!!n.resident}
+ function changeCharacterState(s,n,transition,value){
+  if(!n)return false;
+  switch(transition){
+   case 'death': n.alive=false; if(n!==s.p)n.hp=0; break;
+   case 'independent':
+    if(n===s.p||!characterAlive(n))return false;
+    n.independent=true; break;
+   case 'resident':
+    if(!canLiveInVillage(s,n))return false;
+    n.resident=true; delete n.villageAbsent;
+    if(!n.job||n.job==='idle')n.job='food';
+    return true;
+   case 'settleCaptive':
+    if(!canLiveInVillage(s,n))return false;
+    n.resident=true; n.enslaved=!!value; n.job='food';
+    delete n.villageAbsent;
+    return true;
+   case 'family': n.resident=false; n.job='idle'; return true;
+   case 'depart': n.resident=false; n.job='idle'; return true;
+   case 'abduct':
+    if(!canLiveInVillage(s,n))return false;
+    n.abductionWasResident=!!n.resident;
+    n.abducted=true; n.abductionFaction=value; n.resident=false;
+    // Keep the job preference for release; the current worker view excludes captives.
+    return true;
+   case 'rescue':
+    if(!n.abducted)return false;
+    n.abducted=false; n.abductionFaction=null;
+    n.resident=canLiveInVillage(s,n)&&!!n.abductionWasResident;
+    n.abductionWasResident=false;
+    return true;
+   case 'release':
+    n.enslaved=false; n.captor=null; n.released=true;
+    n.resident=!!value&&canLiveInVillage(s,n); n.job='food';
+    return true;
+   case 'returnChild':
+    if(!characterAlive(n))return false;
+    delete n.captiveAt; delete n.villageAbsent;
+    n.independent=false; n.birthHouseholdCurrent='home';
+    n.resident=false; n.job='idle';
+    return true;
+   case 'job':
+    if(!isResident(s,n))return false;
+    n.job=value; return true;
+   default: return false;
+  }
+  n.resident=false; n.job='idle';
+  return true;
+ }
+ function characterStatus(s,n){
+  if(!n)return null;
+  const villageEligible=canLiveInVillage(s,n);
+  return {
+   fid:n.fid, alive:characterAlive(n), villageEligible, resident:villageEligible&&!!n.resident,
+   independent:!!n.independent, enslaved:!!n.enslaved, abducted:!!n.abducted,
+   captive:n.fid===s.p.fid?!!s.playerCaptivity:!!(n.taken||n.captor||n.captiveAt!=null||
+    s.event?.type==='captive'&&s.event.id!=null&&s.event.id===n.id),
+   job:isResident(s,n)?n.job:null
+  };
+ }
  function syncFacilities(s){let c=context(s),old=c.facilities.slice(),next=[];for(let kind of s.buildings){let at=old.findIndex(f=>f.kind===kind),f=at<0?{id:'facility:'+c.nextFacility++,kind}:old.splice(at,1)[0];next.push({...f,workers:[...(f.workers||[])]})}const jobs={'창고':'warehouse','밭':'farm','가축우리':'livestock','작업장':'workshop','경비초소':'guard'};for(let [kind,job] of Object.entries(jobs)){let facilities=next.filter(f=>f.kind===kind),workers=s.people.filter(n=>isResident(s,n)&&n.job===job);let available=new Set(workers.map(n=>n.fid));for(let f of facilities){let previous=f.workers.find(id=>available.has(id));f.workers=previous?[previous]:[];if(previous)available.delete(previous)}for(let f of facilities)if(!f.workers.length&&available.size){let id=available.values().next().value;f.workers=[id];available.delete(id)}}c.facilities=next;s.nextFacilityId=c.nextFacility;return next}
  function syncHistory(s){let c=context(s);while(c.eventIds.length<s.history.length)c.eventIds.push('history:'+c.nextEvent++);if(c.eventIds.length>s.history.length)c.eventIds.length=s.history.length;s.nextHistoryId=c.nextEvent;return c.eventIds}
  function snapshot(s,gameVersion,advance=true){const c=context(s),itemOwners={},inventoryIds=[],warehouseIds=[],characterItems={},villageWarehouseIds={};let addPool=(owner,pool,out)=>{for(let raw of pool||[]){let item=c.addItem(raw),id=String(item.id);if(own(itemOwners,id))throw Error('아이템 중복 소유: '+id);itemOwners[id]=owner;out.push(id)}};
@@ -113,5 +177,5 @@ const GameData=(()=>{
   let activeCount=active(s).filter(n=>n!==s.p||s.p.hp>0&&!s.dead).length;return {errors,conflicts:c.conflicts.slice(),characters:c.entities.size,active:activeCount,historical:c.entities.size-activeCount,items:c.itemTable.size}
  }
  function compare(a,b){if(!a||!b)return 'missing';if(a.saveId!==b.saveId)return 'different-save';if(a.revision===b.revision)return JSON.stringify(a)===JSON.stringify(b)?'identical':'conflict';return 'diverged'} // revision alone never authorizes replacement
- return {SCHEMA,attach,context,records,groups,active,byId,nextNpcId,isResident,transfer,snapshot,decode,inspect,compare,syncFacilities,relationId,addFacility,clearFacilities,historyPush,historyRemove};
+ return {SCHEMA,attach,context,records,groups,active,byId,nextNpcId,isResident,characterAlive,canLiveInVillage,characterStatus,changeCharacterState,transfer,snapshot,decode,inspect,compare,syncFacilities,relationId,addFacility,clearFacilities,historyPush,historyRemove};
 })();

@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){return roll<=40?'gather':roll<=70?'hunt':roll<=95?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=145;
+const BUILD=146;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
@@ -135,3 +135,4 @@ async function startGame(){let main=document.querySelector('main');if(main)main.
 async function restoreLocalBackup(slot='backup'){if(!confirm('현재 진행을 백업하고 이전 저장을 복구할까요?'))return;try{await GameStore.backupCurrent();let restored=await GameStore.restoreBackup(slot),previous=s;try{resetRuntimeTransition();s=restored;s.statusCardState=null;gameReady=false;render();gameReady=true;save()}catch(e){s=previous;gameReady=true;throw e}showSceneNotice('이전 저장 복구 완료')}catch(e){showSceneNotice('복구 실패: '+e.message)}}
 function integrityReport(){let report=GameData.inspect(s),d=$('details');$('modalTitle').textContent='데이터 무결성 검사';$('settingsPanel').hidden=true;d.hidden=false;d.replaceChildren();let t=document.createElement('pre');t.style.whiteSpace='pre-wrap';t.textContent='인물 '+report.characters+'명 · 활성 '+report.active+'명 · 역사 '+report.historical+'명 · 아이템 '+report.items+'개\n오류 '+report.errors.length+'건 · 마이그레이션 충돌 '+report.conflicts.length+'건\n'+JSON.stringify({errors:report.errors,conflicts:report.conflicts},null,2);d.append(t);$('overlay').hidden=false}
 startGame();
+
