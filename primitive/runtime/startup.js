@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){return roll<=40?'gather':roll<=70?'hunt':roll<=95?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=146;
+const BUILD=147;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}

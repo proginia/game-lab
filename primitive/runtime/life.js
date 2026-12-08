@@ -21,19 +21,20 @@ function householdIds(){return new Set([s.p,...homeFamily(),...s.people.filter(r
 function autonomousFamilyBirths(){if(s.dead||s.p.hp<=0)return;let groups=lifeGroups(),family=new Set([...s.kids,...s.relatives,...s.ancestors,...s.familyArchive].map(n=>n.fid)),home=householdIds();for(let u of actualMarriagePairs()){if(u.a===s.p.fid||u.b===s.p.fid||!family.has(u.a)&&!family.has(u.b))continue;let a=groups.get(u.a)?.[0],b=groups.get(u.b)?.[0];if(!canBirthPair(a,b))continue;let mother=a.sex==='여'?a:b;if(mother.lastAutoBirthYear===s.year)continue;mother.lastAutoBirthYear=s.year;for(let q of groups.get(mother.fid)||[])q.lastAutoBirthYear=s.year;let prob=mother.traits?.fertile?socialBalance.fertileBirth:socialBalance.annualBirth;if(R(1,100)>prob)continue;let independent=!!a.independent||!!b.independent||!home.has(a.fid)&&!home.has(b.fid);let label=[a.fid,b.fid].some(id=>id===s.p.father||id===s.p.mother)?'동생':s.kids.some(k=>k.fid===u.a||k.fid===u.b)?'손자녀':'친족';for(let k of makeLifeChildren(a,b,u.kind!=='첩',label)){k.independent=independent;s.relatives.push(Object.assign(k,{relation:k.father===s.p.father||k.mother===s.p.mother?'형제자매':'친족'}));s.familyArchive.push(k);}}}
 function independentFamily(root,protectedIds=new Set()){
  const groups=lifeGroups(), descendants=new Set(), ids=new Set(), queue=[root.fid];
- const pairs=actualMarriagePairs();
+ const spouses=new Map();
+ for(const {a,b} of actualMarriagePairs()){
+  if(!spouses.has(a))spouses.set(a,[]);
+  if(!spouses.has(b))spouses.set(b,[]);
+  spouses.get(a).push(b);spouses.get(b).push(a);
+ }
  const allowed=fid=>fid!==s.p.fid&&!protectedIds.has(fid)&&GameData.characterAlive(groups.get(fid)?.[0]);
  for(let i=0;i<queue.length;i++){
   const id=queue[i];
   if(descendants.has(id)||!allowed(id))continue;
   descendants.add(id); ids.add(id);
-  for(const {a,b} of pairs){
-   const spouse=a===id?b:b===id?a:null;
-   if(spouse&&allowed(spouse))ids.add(spouse);
-  }
-  for(const [fid,copies] of groups){
-   const child=copies[0];
-   if(!descendants.has(fid)&&allowed(fid)&&[child.father,child.mother,child.adoptiveParent].includes(id))queue.push(fid);
+  for(const spouse of spouses.get(id)||[])if(allowed(spouse))ids.add(spouse);
+  for(const fid of GameData.childrenOf(s,id)){
+   if(!descendants.has(fid)&&allowed(fid))queue.push(fid);
   }
  }
  let count=0;
@@ -81,7 +82,7 @@ function menopauseChance(age){return age<56?0:Math.min(100,20+2*(age-56))}
 function naturalDeathChance(n){let age=lifeAge(n);if(n.traits?.immortal)return 0;if(age>=200)return 100;if(age>=130)return 99;let count=Number(!!n.traits?.longLife)+Number(!!n.traits?.everYoung);let band=age<56?0:age<66?1:age<80?2:age<100?3:age<110?4:age<120?5:6;return [[0,2,10,25,50,75,95],[0,0,2,5,10,25,50],[0,0,0,1,3,10,25]][count][band]}
 function mergeLifeCopies(group){let n=group[0];for(let q of group){if(q!==n){for(let k of ['base','power','speech','cunning','beauty','luck','father','mother','adoptiveParent','sex','title','age','born','history','desiredGift','lastAutoBirthYear','independent','deathCause','deathYear','deathAge','killerFid','killerName'])if(n[k]==null&&q[k]!=null)n[k]=q[k];n.traits={...(q.traits||{}),...(n.traits||{})};n.latentTraits={...(q.latentTraits||{}),...(n.latentTraits||{})};n.birthCount=Math.max(n.birthCount||0,q.birthCount||0);n.menopause=!!(n.menopause||q.menopause);if(q.alive===false&&n!==s.p)n.alive=false;if(n!==s.p&&Number.isFinite(q.hp))n.hp=Number.isFinite(n.hp)?Math.min(n.hp,q.hp):q.hp}}lifeInit(n);return n}
 function syncLifeCopies(group,n){for(let q of group)if(q!==n){for(let k of ['age','alive','resident','base','power','speech','cunning','beauty','luck','father','mother','adoptiveParent','sex','birthCount','menopause','lastMenopauseYear','traits','latentTraits','desiredGift','lastAutoBirthYear','independent','job','hp','abducted','abductionFaction','abductionWasResident','deathCause','deathYear','deathAge','killerFid','killerName'])if(n[k]!==undefined)q[k]=n[k]}}
-function normalizeLife(){let ctx=GameData.context(s);for(let n of GameData.records(s))if(n.alive===false||n===s.p&&(s.p.hp<=0||s.dead)){GameData.changeCharacterState(s,n,'death')}for(let n of GameData.active(s)){n.alive??=true;n.birthCount=Math.max(n.birthCount||0,ctx.births.get(n.fid)?.size||0);lifeInit(n);if(n.independent){n.resident=false;n.job='idle'}}if(!ctx.retiredArtifactChecked){let retired=i=>i?.artifact==='tusk'||i?.name==='신수의 뿔';for(let a of [s.items,s.warehouse,...lifeRecords().map(n=>n.items)].filter(Array.isArray)){for(let j=a.length-1;j>=0;j--)if(retired(a[j]))a.splice(j,1)}s.artifactFound=(s.artifactFound||[]).filter(k=>k!=='tusk');ctx.retiredArtifactChecked=true}}
+function normalizeLife(){let ctx=GameData.context(s);GameData.normalizeDeaths(s);for(let n of GameData.active(s)){n.alive??=true;n.birthCount=Math.max(n.birthCount||0,ctx.births.get(n.fid)?.size||0);lifeInit(n);if(n.independent){n.resident=false;n.job='idle'}}if(!ctx.retiredArtifactChecked){let retired=i=>i?.artifact==='tusk'||i?.name==='신수의 뿔';for(let a of [s.items,s.warehouse,...lifeRecords().map(n=>n.items)].filter(Array.isArray)){for(let j=a.length-1;j>=0;j--)if(retired(a[j]))a.splice(j,1)}s.artifactFound=(s.artifactFound||[]).filter(k=>k!=='tusk');ctx.retiredArtifactChecked=true}}
 function traitRecord(n,label){let message=s.year+'년: '+label,group=lifeGroups().get(n.fid)||[n];for(let q of group){q.history??=[];if(!q.history.includes(message))q.history.push(message)}let visible=n===s.p||householdIds().has(n.fid);if(visible)log(n.name+' · '+label);return visible}
 function lifeGain(n,k){lifeInit(n);if(n.traits[k])return;n.traits[k]=true;if(lifeKeys.includes(k))n.latentTraits[k]=true;let visible=traitRecord(n,lifeNames[k]+' 획득');if(k==='immortal'&&visible&&n!==s.p)queueItemAward({name:'불멸',rank:'유물',life:true})}
 function advanceLife(){normalizeLife();for(let n of GameData.active(s)){let copies=lifeGroups().get(n.fid);if(n===s.p&&n.hp<=0||n!==s.p&&n.alive===false)continue;let prev=n.traits?.longLife,age=lifeAge(n);if(n===s.p||!Number.isFinite(n.born))n.age=(Number(n.age)||0)+1;else n.age=age;lifeInit(n);if(!prev&&n.traits.longLife)traitRecord(n,'장수 획득');if(n.sex==='여'&&!n.traits.everYoung&&!n.menopause&&n.lastMenopauseYear!==s.year&&menopauseChance(lifeAge(n))>0){n.lastMenopauseYear=s.year;if(R(1,100)<=menopauseChance(lifeAge(n))){n.menopause=true;traitRecord(n,'폐경')}}if(lifeAge(n)>=200&&!n.traits.immortal&&n.traits.longLife&&n.traits.everYoung&&lifeEraAllowed())lifeGain(n,'immortal');let natural=n!==s.p;if(!n.traits.immortal&&(lifeAge(n)>=200||natural&&R(1,100)<=naturalDeathChance(n))){n.hp=0;GameData.changeCharacterState(s,n,'death');markDeathCause(n,'자연사');record(n,'자연사 · 사망')}syncLifeCopies(copies,n)}recoverNpcHealth();grow(s.p)}
