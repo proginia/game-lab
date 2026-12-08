@@ -30,3 +30,5 @@ snapshot은 characters에서 items와 spouse를 분리하고 나머지 열거 �
 | successionResolved / formerPartnerIds | 불리언 / FID 배열 | 계승 시 설정, 레거시 부모 추정 가드 및 actualMarriagePairs 참조 | 마이그레이션·과거 관계 유지 |
 
 추적 키: `id`, `fid`, `npcId`, `name`, `sex`, `born`, `age`, `hp`, `alive`, `base`, `power`, `speech`, `cunning`, `beauty`, `luck`, `affection`, `trait`, `title`, `traits`, `latentTraits`, `items`, `equipment`, `history`, `father`, `mother`, `adoptiveParent`, `legitimate`, `birthCount`, `menopause`, `lastMenopauseYear`, `lastAutoBirthYear`, `desiredGift`, `resident`, `independent`, `job`, `enslaved`, `captor`, `taken`, `abducted`, `abductionFaction`, `abductionWasResident`, `captiveAt`, `captiveBirth`, `birthHousehold`, `birthHouseholdCurrent`, `villageAbsent`, `concubine`, `relation`, `spouse`, `spouseId`, `formerPartnerIds`, `chief`, `highChief`, `king`, `emperor`, `generation`, `finalRank`, `successionResolved`, `deathCause`, `deathYear`, `deathAge`, `killerFid`, `killerName`, `raider`, `rareRolled`, `metCount`, `joinedByMigration`, `released`.
+
+속성별 정적 대입·삭제·참조 후보는 [AST 교차 참조](12-character-ast-references.md), 인물 외부 구조는 [관계 참조](13-doctrine-and-references.md)를 참조한다.

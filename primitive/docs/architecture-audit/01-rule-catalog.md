@@ -887,3 +887,5 @@ turns.js raid는 일반 판정 성공 뒤 대족장이면 전쟁 예약으로 �
 | BAT-05 전쟁 | 일반·적국·탈환, warChance와 참전 정보 | resolveWar 호출. 내부 선택·사상 분기는 별도 상세화 필요 | ui.js:64 |
 | BAT-04 습격 전투 | raidProbability, 실제 전투자·지원·집 개 5%p씩 | 승리 명성 +2, 조건부 회수, 재습격자 사살 또는 R≤40 생포. 패배 raidLoss 및 성인 여성 포획 | ui.js:65 |
 | BAT-04 재산 양도 | 습격 메뉴에서 직접 선택 | 재산 최대 5 감소, 일반 귀환 | ui.js:65 |
+
+전쟁 피해·납치와 탈환, 제작, 개별 유물과 시설은 [상세 규칙](10-combat-items-economy.md), 교리 옵션은 [교리와 참조](13-doctrine-and-references.md)를 참조한다.
