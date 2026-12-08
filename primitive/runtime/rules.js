@@ -29,7 +29,7 @@ function marriageBlock(a,b,concubine=false){
  const mode=doctrineValue('marriage');
  if(!kinshipAllowed(a,b))return 'kinship-doctrine';
  if(concubine&&!(mode==='첩 제도'||!mode&&(b.enslaved||s.event.type==='captive')))return 'concubine-doctrine';
- if(a.alive===false||b.alive===false||lifeAge(a)<18||lifeAge(b)<18||a.sex===b.sex||
+ if(a.alive===false||b.alive===false||lifeAge(a)<gameSettings.life.adultAge||lifeAge(b)<gameSettings.life.adultAge||a.sex===b.sex||
     a.taken||b.taken||a===s.p&&s.p.hp<=0||b===s.p&&s.p.hp<=0)return 'party-ineligible';
  const linksA=marriagePairsFor(a),linksB=marriagePairsFor(b);
  if(linksA.some(u=>u.a===b.fid||u.b===b.fid))return 'already-linked';
@@ -48,7 +48,7 @@ function proposalBlock(n,concubine=false,asCaptive=false){
 function divorceBlock(a,b){
  if(!a||!b||!marriagePairsFor(a).some(u=>u.a===b.fid||u.b===b.fid))return 'no-active-union';
  const mode=doctrineValue('divorce');
- return mode==='금지'||mode==='지도자 승인'&&!s.king&&!s.highChief?'divorce-doctrine':null;
+ return mode==='금지'||mode==='지도자 승인'&&!canApproveDivorce()?'divorce-doctrine':null;
 }
 function matchBlock(child,n){
  if(!child||!n||!s.kids.some(k=>k.fid===child.fid&&k.alive!==false)||!knownMatchCandidate(n)||n.fid===s.p.fid)return 'match-target';
@@ -56,7 +56,7 @@ function matchBlock(child,n){
  return marriageBlock(child,n);
 }
 function birthBlock(a,b){
- if(!a||!b||a.abducted||b.abducted||a.sex===b.sex||lifeAge(a)<18||lifeAge(b)<18||
+ if(!a||!b||a.abducted||b.abducted||a.sex===b.sex||lifeAge(a)<gameSettings.life.adultAge||lifeAge(b)<gameSettings.life.adultAge||
     a.alive===false||b.alive===false||a===s.p&&a.hp<=0||b===s.p&&b.hp<=0)return 'birth-party';
  const mother=a.sex==='여'?a:b;
  return mother.menopause&&!mother.traits?.everYoung?'menopause':null;
@@ -68,7 +68,7 @@ function adoptionBlock(n){
  return roles.some(role=>role.some(q=>q.fid===n.fid))?'adoption-existing-family':null;
 }
 function captiveBondBlock(n,c,validatedFamily=false){
- if(!validatedFamily&&(!n||!n.alive||n.sex===s.p.sex||!(n.age>=18)||!(s.p.age>=18)||!kinshipAllowed(s.p,n)))return 'captive-family-party';
+ if(!validatedFamily&&(!n||!n.alive||n.sex===s.p.sex||!(n.age>=gameSettings.life.adultAge)||!(s.p.age>=gameSettings.life.adultAge)))return 'captive-family-party';
  if(!c||c.married||n.abducted||s.p.abducted||n.taken||s.p.taken||s.playerCaptivity!==c||
     s.event.type!=='enslavedPlayer'||c.id!==n.id||s.year<=c.since)return 'captive-bond-context';
  return null;
@@ -83,7 +83,7 @@ function migrationBlock(n){
  return n&&!n.resident&&GameData.canLiveInVillage(s,n)?null:'migration-ineligible';
 }
 function abductionBlock(n,partnerIds){
- return n.sex==='여'&&lifeAge(n)>=18&&(partnerIds.has(n.fid)||!n.menopause)?null:'abduction-target';
+ return n.sex==='여'&&lifeAge(n)>=gameSettings.life.adultAge&&(partnerIds.has(n.fid)||!n.menopause)?null:'abduction-target';
 }
 function revengeBlock(n){
  if(!revengeTarget(n))return 'revenge-target';
@@ -92,6 +92,7 @@ function revengeBlock(n){
 }
 function workBlock(n,job){
  if(!residentWorker(n)||!(s.chief||s.king||n.enslaved))return 'worker-ineligible';
+ if(job==='guard'&&!genderEligible(n,'military'))return 'military-doctrine';
  if(!jobs().some(([id])=>id===job))return 'job-unavailable';
  const workers=facilityWorkers(job).filter(p=>p!==n);
  return workers.length<jobCapacity(job)||workers.some(p=>s.chief||s.king||p.enslaved)?null:'job-full';
@@ -115,3 +116,5 @@ function dynastyBlock(){
 function leadershipFacilitiesBlock(){
  return facilityTypes.every(b=>buildingCount(b)>0)&&['warehouse','farm','livestock','workshop','guard'].every(j=>facilityWorkers(j).length>0)?null:'leadership-facilities';
 }
+
+function canApproveDivorce(){return !!(s.chief||s.highChief||s.king||s.emperor)}

@@ -21,3 +21,38 @@ const equipmentDefs={
  shellNecklace:{name:'조개 목걸이',material:'조개',slot:'decor',persuade:[5,10,15]},
  hideCape:{name:'가죽 망토',material:'맹수 가죽',slot:'decor',persuade:[5,10,15]}
 };
+
+// Percentages use 0–100, except probability multipliers explicitly named rate.
+const gameSettings={
+ life:{adultAge:18,growthAge:null,explorationAge:12,menopauseAge:56,menopauseBase:20,menopausePerYear:2,
+  deathAgeBands:[56,66,80,100,110,120],deathRates:[[0,2,10,25,50,75,95],[0,0,2,5,10,25,50],[0,0,0,1,3,10,25]],lateDeathAge:130,maxMortalAge:200,lateDeathPercent:99},
+ stats:{inherit:{high:9,tieDrop:10,tieRise:30,maxDrop:8,highDrop:15,dropCap:70,dropBase:30,step:5,lowerRise:5,higherDrop:5,riseCap:75,riseBase:30,highBoost:10,fertileBoost:10},weights:[2,4,8,14,23,23,17,7,1.9,.1]},
+ captive:{escapeBase:15,cunningFactor:5,powerFactor:2,escapeMin:5,escapeMax:85,bondPercent:15,birthPercent:15,bondEscapeBonus:5,birthEscapeBonus:10},
+ title:{chiefInheritance:{descendant:[15,65],sibling:[10,50],halfSibling:[8,40],nephew:[5,35],collateral:[3,25],inLaw:[0,0]}},
+ relation:{departureRollMax:200,departureBase:100,familyDeparturePercent:50},
+ military:{raid:{base:7,grudge:3,wealth:.7,item:7,chief:10,min:7,max:75,recoveryDelay:1,recoverySpan:4},abductionBase:30,abductionPerBeauty:7,raidDogBonus:5,raidWinDamage:[10,30],raidLossBase:10,raidLossPerPower:4,raidLossExtra:[0,4]},
+ economy:{initialFood:12,initialWealth:3,personFood:1,dogFood:1,farmMultiplier:3,buildCost:4,workFood:[1,3],materialWealth:[1,2],materialWealthPercent:20,slaveFailurePercent:25},
+ exploration:{earlyYears:10,earlyThresholds:[40,70,95],returningNpcRollBelow:30,artifactRate:.025}
+};
+function validateGameSettings(settings=gameSettings){
+ const {life,stats,captive,title,relation,military,economy,exploration}=settings;
+ const percent=v=>Number.isFinite(v)&&v>=0&&v<=100;
+ const positive=v=>Number.isInteger(v)&&v>0;
+ const range=v=>Array.isArray(v)&&v.length===2&&v.every(x=>Number.isInteger(x)&&x>=0)&&v[0]<=v[1];
+ if(!positive(life.adultAge)||life.growthAge!==null&&!positive(life.growthAge)||!positive(life.explorationAge)||
+    !positive(life.menopauseAge)||!percent(life.menopauseBase)||!percent(life.menopausePerYear)||
+    !life.deathAgeBands.every((v,i,a)=>positive(v)&&(!i||v>a[i-1]))||
+    !positive(life.lateDeathAge)||life.lateDeathAge<=life.deathAgeBands.at(-1)||!positive(life.maxMortalAge)||life.maxMortalAge<=life.lateDeathAge||
+    !percent(life.lateDeathPercent)||life.deathRates.length!==3||!life.deathRates.every(row=>row.length===life.deathAgeBands.length+1&&row.every(percent)))throw Error('Invalid life settings');
+ if(stats.weights.length!==10||!stats.weights.every(percent)||Math.abs(stats.weights.reduce((a,b)=>a+b,0)-100)>1e-8)throw Error('Invalid stat weights');
+ if(!Object.values(captive).every(percent)||captive.escapeMin>captive.escapeMax||!Object.values(stats.inherit).every(percent)||!Object.values(military.raid).every(percent)||military.raid.min>military.raid.max||!positive(military.raid.recoverySpan)||!['descendant','sibling','halfSibling','nephew','collateral','inLaw'].every(k=>range(title.chiefInheritance[k])&&title.chiefInheritance[k].every(percent)))throw Error('Invalid event probabilities');
+ if(!positive(relation.departureRollMax)||!percent(relation.departureBase)||!percent(relation.familyDeparturePercent)||!range(military.raidWinDamage)||!range(military.raidLossExtra)||
+    ![military.abductionBase,military.abductionPerBeauty,military.raidDogBonus].every(percent)||
+    ![military.raidLossBase,military.raidLossPerPower].every(x=>Number.isInteger(x)&&x>=0))throw Error('Invalid relation or military settings');
+ if(!range(economy.workFood)||!range(economy.materialWealth)||!percent(economy.materialWealthPercent)||!percent(economy.slaveFailurePercent)||!['initialFood','initialWealth','personFood','dogFood','farmMultiplier','buildCost'].every(k=>Number.isInteger(economy[k])&&economy[k]>=0)||
+    !positive(exploration.earlyYears)||exploration.earlyThresholds.length!==3||!exploration.earlyThresholds.every((v,i,a)=>percent(v)&&(!i||v>a[i-1]))||
+    !percent(exploration.returningNpcRollBelow)||!Number.isFinite(exploration.artifactRate)||exploration.artifactRate<0||exploration.artifactRate>1)throw Error('Invalid economy or exploration settings');
+ return true;
+}
+validateGameSettings();
+function isAdultAge(age){return age>=gameSettings.life.adultAge}

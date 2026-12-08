@@ -1,0 +1,53 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
+const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),files=[...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m=>m[1]);
+const noop=()=>{};const fake=new Proxy(function(){return fake},{get(t,p){if(p==='then')return undefined;if(p===Symbol.toPrimitive)return ()=>0;if(p===Symbol.iterator)return function*(){};if(p==='length')return 0;if(['clientWidth','width','innerWidth'].includes(p))return 480;if(['clientHeight','height','innerHeight'].includes(p))return 216;if(p==='measureText')return ()=>({width:20});if(p==='querySelectorAll')return ()=>[];if(p==='getBoundingClientRect')return ()=>({width:480,height:216,left:0,top:0});if(p==='children')return [];return fake},set(){return true},apply(){return fake}});
+const local=new Map(),localStorage={getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
+const ctx=vm.createContext({document:fake,window:fake,localStorage,location:fake,navigator:fake,setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop,requestAnimationFrame:noop,cancelAnimationFrame:noop,getComputedStyle:()=>fake,performance,fetch:async()=>({ok:false}),console,assert,now:()=>performance.now(),byteCount:s=>Buffer.byteLength(s),heap:()=>process.memoryUsage().heapUsed});
+const execute=source=>vm.runInContext(source,ctx);
+for(let name of files)vm.runInContext(fs.readFileSync(path.join(root,name),'utf8').replace(/startGame\(\);\s*$/,''),ctx,{filename:name});
+
+execute(`(()=>{
+ render=()=>{}; s=fresh();normalizeWorld(); Math.random=()=>0.01;
+ const old=npc(), heir=npc(); heir.age=18; heir.father=old.fid;
+ assert.equal(chiefInheritanceChance(old,heir),65);
+ heir.age=17;assert.equal(chiefInheritanceChance(old,heir),15);
+ heir.father=null;heir.adoptiveParent=old.fid;assert.equal(chiefInheritanceChance(old,heir),15);
+ const common=npc();old.father=common.fid;heir.father=common.fid;
+ heir.adoptiveParent=null;assert.equal(chiefInheritanceChance(old,heir),8);
+ heir.adoptiveParent=common.fid;assert.equal(chiefInheritanceChance(old,heir),10);
+ const n=npc(); s.p.sex='남';n.sex='여';n.age=25;n.father=s.p.fid;
+ s.customs.kinship='혈족혼 금지';s.customs.marriage='일부일처';s.p.age=30;
+ const spouse=npc();spouse.sex='여';spouse.age=23;assert.ok(marry(spouse));
+ assert.equal(canMarry(n),false);
+ s.customs.divorce='지도자 승인';
+ for(const key of ['chief','highChief','king','emperor']){
+  assert.equal(divorceAllowed(s.p,spouse),false);s[key]=true;
+  assert.equal(divorceAllowed(s.p,spouse),true);s[key]=false;
+ }
+ s.chief=true;s.customs.divorce='금지';assert.equal(divorceAllowed(s.p,spouse),false);
+ const c={id:n.id,since:s.year-1,married:false};s.playerCaptivity=c;s.event={type:'enslavedPlayer',id:n.id};
+ assert.equal(ruleBlock('FAMILY-CAPTIVE-BOND',n,c),null);
+ captiveFamilyEvent(n,c);assert.ok(c.married);assert.ok(s.partners.includes(spouse));assert.equal(ruleBlock('FAMILY-CAPTIVE-BOND',n,c),'captive-bond-context');
+ const guard=npc();guard.sex='여';guard.age=25;guard.resident=true;guard.job='guard';
+ GameData.addFacility(s,'경비초소');
+ s.customs.gender='남성 우위';assert.equal(canSwapJob(guard,'guard'),false);
+ enforceFacilityCapacity();assert.equal(guard.job,'food');assert.ok(!warDefenders().includes(guard));
+ s.customs.gender='여성 우위';assert.ok(warDefenders().includes(guard));assert.equal(warSummary().playerFights,false);
+ s.event={type:'raid',id:n.id};assert.equal(raidActor(),null);assert.equal(raidProbability(n,0),0);
+ assert.ok(canSwapJob(guard,'guard'));
+ s.customs.gender='동등';assert.equal(warSummary().playerFights,true);
+ const former=npc();former.resident=true;former.job='food';s.familyArchive.push(former);
+ successionResidentDeparture();assert.equal(former.resident,false);assert.ok(s.familyArchive.includes(former));
+ const age=gameSettings.life.adultAge;gameSettings.life.adultAge=16;
+ assert.equal(fresh().p.age,16);assert.ok(isAdultAge(16));heir.age=16;assert.equal(chiefInheritanceChance(old,heir),50);
+ const subject={age:16,base:{power:8,speech:8,cunning:8,beauty:8}};grow(subject);assert.equal(subject.power,8);
+ gameSettings.life.growthAge=20;grow(subject);assert.equal(subject.power,6);
+ gameSettings.life.growthAge=null;gameSettings.life.adultAge=age;
+ gameSettings.life.menopauseAge=45;assert.equal(menopauseChance(44),0);assert.equal(menopauseChance(45),20);gameSettings.life.menopauseAge=56;
+ gameSettings.title.chiefInheritance.sibling[1]=54;heir.age=20;assert.equal(chiefInheritanceChance(old,heir),54);
+ gameSettings.exploration.earlyThresholds[0]=39;assert.equal(earlyExploreType(40),'hunt');
+ gameSettings.stats.weights=[0,0,0,0,0,0,0,0,0,100];assert.equal(weightedStat(),10);
+ gameSettings.economy.initialFood=17;assert.equal(fresh().food,17);
+ gameSettings.military.raid.max=0;assert.throws(()=>validateGameSettings(),/Invalid/);
+})()`);
+console.log('rule conflicts and shared settings regression passed');
