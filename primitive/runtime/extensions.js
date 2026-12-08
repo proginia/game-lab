@@ -31,9 +31,30 @@ function raidProxy(){if(s.event.type!=='raid'||s.p.age>=gameSettings.life.adultA
 function npcGearEffect(n,kind){if(!n)return 0;return Object.values(n.equipment||{}).reduce((sum,id)=>{let i=(n.items||[]).find(i=>i.id===id),rank=gearRanks.indexOf(i?.rank);return sum+(rank>=0?(equipmentDefs[i.gear]?.[kind]?.[rank]||0):0)},0)}
 function supportFather(){let a=s.fatherLineage,n=personByFid(a?.fid);return a?.independent&&a?.friendly&&n?.independent&&n.alive!==false&&!n.abducted&&!n.captor&&!n.taken&&lifeAge(n)>=gameSettings.life.adultAge&&npcHealth(n)>0&&!enemy(n)&&genderEligible(n,'military')?n:null}
 function prepareCombatParticipants(){let e=s.event;if(!['raid','war'].includes(e.type))return;if(e.type==='raid'&&!Object.hasOwn(e,'proxyFid'))e.proxyFid=raidProxy()?.fid||null;if(!Object.hasOwn(e,'supportFid')){let n=supportFather(),chance=s.fatherSupportRates?.[e.type]??fatherSupportBalance[e.type];e.supportFid=n&&n.id!==e.id&&!(e.ids||[]).includes(n.id)&&R(1,100)<=chance?n.fid:null}}
-function raidActor(){let n=personByFid(s.event.proxyFid);return s.event.type==='raid'&&s.p.age<gameSettings.life.adultAge&&combatReady(n)&&homeFamily().some(q=>q.fid===n.fid)?n:(s.event.location==='exploration'||genderEligible(s.p,'military')?s.p:null)}
+function raidDefense(){
+ const proxy=personByFid(s.event.proxyFid);
+ const primary=s.event.type==='raid'&&!isAdultAge(s.p.age)&&combatReady(proxy)&&
+   homeFamily().some(n=>n.fid===proxy.fid)?proxy:
+   (s.event.location==='exploration'||genderEligible(s.p,'military'))?s.p:null;
+ const helper=battleSupport();
+ const guards=deathLocation()==='village'?facilityWorkers('guard').filter(n=>n.fid!==primary?.fid&&n.fid!==helper?.fid):[];
+ if(primary)return {actor:primary,helper,guards,reinforcements:[]};
+ const partners=homeFamily().filter(n=>s.partners.some(p=>p.fid===n.fid)&&combatReady(n));
+ const fighters=uniquePeople([...guards,...partners,...(helper?[helper]:[])]);
+ const actor=fighters[0]??null;
+ return {actor,helper:helper!==actor?helper:null,guards:guards.filter(n=>n!==actor),
+  reinforcements:fighters.filter(n=>n!==actor&&n!==helper)};
+}
+function raidActor(){return raidDefense().actor}
 function battleSupport(){let n=supportFather();return n?.fid===s.event.supportFid?n:null}
-function raidProbability(n,dog){let a=raidActor(),helper=battleSupport();if(!a)return 0;let raw=20+combatPower(a)*3+dog-(n.power-5)*5+(helper?combatPower(helper)*1.5+npcGearEffect(helper,'combat')*.5:0);return a===s.p?luckChance(raw,'맞서 싸운다'):clamp(Math.round(raw+((a.luck??50)-50)/50*5+npcGearEffect(a,'combat')))}
+function raidProbability(n,dog,defense=raidDefense()){
+ const {actor,helper,reinforcements}=defense,c=gameSettings.raidAction;
+ if(!actor)return 0;
+ const additional=reinforcements.reduce((power,person)=>power+combatPower(person)*c.powerFactor+npcGearEffect(person,'combat'),0);
+ const raw=c.base+combatPower(actor)*c.powerFactor+dog-(n.power-c.enemyPivot)*c.enemyFactor+additional+
+   (helper?combatPower(helper)*c.supportPowerFactor+npcGearEffect(helper,'combat')*c.supportGearFactor:0);
+ return actor===s.p?luckChance(raw,'맞서 싸운다'):clamp(Math.round(raw+((actor.luck??50)-50)/50*c.supportLuckFactor+npcGearEffect(actor,'combat')));
+}
 
 function statusDescription(label){return statusDefinitions[label]||(/잡은 자$/.test(label)?'해당 맹수의 머리뼈를 전시하면 획득하는 칭호. 종류별 최초 전시 시 명성 +3.':'인물 기록에 표시되는 상태 또는 칭호입니다.')}
 

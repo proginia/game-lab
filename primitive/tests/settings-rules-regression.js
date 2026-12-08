@@ -33,7 +33,7 @@ execute(`(()=>{
  s.customs.gender='남성 우위';assert.equal(canSwapJob(guard,'guard'),false);
  enforceFacilityCapacity();assert.equal(guard.job,'food');assert.ok(!warDefenders().includes(guard));
  s.customs.gender='여성 우위';assert.ok(warDefenders().includes(guard));assert.equal(warSummary().playerFights,false);
- s.event={type:'raid',id:n.id};assert.equal(raidActor(),null);assert.equal(raidProbability(n,0),0);
+ s.event={type:'raid',id:n.id};assert.equal(raidActor(),spouse);
  assert.ok(canSwapJob(guard,'guard'));
  s.customs.gender='동등';assert.equal(warSummary().playerFights,true);
  const former=npc();former.resident=true;former.job='food';s.familyArchive.push(former);

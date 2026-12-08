@@ -1,7 +1,7 @@
 // life.js
 
 const giftPreferenceWeights=[[95,5,0],[90,9,1],[85,13,2],[80,17,3],[75,21,4],[70,25,5],[60,32,8],[50,38,12],[40,43,17],[30,45,25]];
-const socialBalance={friend:15,help:10,gift:{일반:10,황금:20,무지개:35},incomingMin:15,incomingFactor:.2,rejectLoss:20,rejectFactor:.5,annualBirth:15,fertileBirth:25};
+const socialBalance=gameSettings.socialBalance;
 function increaseMutualAffinity(a,b,amount){setAffinity(a,b,affinity(a,b)+amount);setAffinity(b,a,affinity(b,a)+amount)}
 function personByFid(fid){return GameData.byId(s,fid)}
 function giftMaterials(){return Object.keys(materialPatterns).filter(name=>!name.endsWith(' 가죽'))}
@@ -53,7 +53,7 @@ function affinity(from,to){return Number(s.relationshipAffinity?.[affinityKey(fr
 function setAffinity(from,to,value){let a=affinityKey(from),b=affinityKey(to);if(!a||!b||a===b)return;s.relationshipAffinity??={};s.relationshipAffinity[a]??={};s.relationshipAffinity[a][b]=Math.max(0,Math.min(100,Number(value)||0))}
 function initParentAffinity(parent,child){let a=affinityKey(parent),b=affinityKey(child);if(!a||!b||a===b)return;if(s.relationshipAffinity?.[a]?.[b]==null)setAffinity(a,b,100);if(s.relationshipAffinity?.[b]?.[a]==null)setAffinity(b,a,100)}
 function normalizeAffinity(){s.relationshipAffinity??={};let groups=lifeGroups();for(let [id,copies] of groups){let n=copies[0];for(let parent of [n.father,n.mother,n.adoptiveParent])if(parent)initParentAffinity(parent,id)}if(!s.affinityLegacyMigrated){for(let [id,copies] of groups){let n=copies[0];if(id!==s.p.fid&&Number.isFinite(n.affection)&&s.relationshipAffinity[id]?.[s.p.fid]==null)setAffinity(id,s.p.fid,n.affection)}s.affinityLegacyMigrated=true}for(let [id,copies] of groups){let n=copies[0];for(let parent of [n.father,n.mother,n.adoptiveParent])if(parent)initParentAffinity(parent,id)}}
-const proposalBalance={base:15,beauty:3,fame:3,speech:2,affection:4,difference:7,cap:75,gold:15,rainbow:25};
+const proposalBalance=gameSettings.proposalBalance;
 function affinityText(n){return n.fid===s.p.fid?'':'♥ 호감도 '+affinity(n,s.p)+'%'}
 const scrollMemory=new Map();
 function rememberScroll(el){if(!el?.dataset?.scrollKey)return;scrollMemory.set(el.dataset.scrollKey,{top:el.scrollTop||0,left:el.scrollLeft||0})}
@@ -77,7 +77,7 @@ function lifeAge(n){if(n.alive===false&&Number.isFinite(n.age))return n.age;retu
 function lifeInit(n){n.traits??={};n.latentTraits??={};n.birthCount=Math.max(0,Number(n.birthCount)||0);n.menopause=!!n.menopause;if(lifeAge(n)>=100&&!n.editorTraitOff?.longLife)n.traits.longLife=true;if(n.sex==='여'&&n.birthCount>=10&&!n.editorTraitOff?.fertile)n.traits.fertile=true;for(let k of lifeKeys)if(n.traits[k]&&!n.editorLatentOff?.[k])n.latentTraits[k]=true;if(n.sex!=='여')delete n.traits.fertile;if(n.traits.immortal){n.traits.longLife=true;n.traits.everYoung=true;if(!n.editorLatentOff?.longLife)n.latentTraits.longLife=true}if(n.traits.everYoung)n.menopause=false;return n}
 function lifeLabels(n){let age=lifeAge(n),out=[];if(age>=80)out.push('초고령');else if(age>=56)out.push('고령');for(let k of Object.keys(lifeNames))if(n.traits?.[k])out.push(lifeNames[k]);if(n.menopause)out.push('폐경');if(n.abducted)out.push('피랍');return out}
 function lifeReduction(n){return n.traits?.immortal?1:Math.min(1,(n.traits?.longLife ? .5 : 0)+(n.traits?.everYoung ? .5 : 0))}
-function restGain(n){return Math.round(20*(lifeReduction(n)===1?1:lifeAge(n)>=80?.6:lifeAge(n)>=56?.8:1))}
+function restGain(n){return Math.round(gameSettings.rest.heal*(lifeReduction(n)===1?1:lifeAge(n)>=gameSettings.rest.elderAge?gameSettings.rest.elderMultiplier:lifeAge(n)>=gameSettings.rest.olderAge?gameSettings.rest.olderMultiplier:1))}
 function menopauseChance(age){const c=gameSettings.life;return age<c.menopauseAge?0:Math.min(100,c.menopauseBase+c.menopausePerYear*(age-c.menopauseAge))}
 function naturalDeathChance(n){
  const age=lifeAge(n), settings=gameSettings.life;

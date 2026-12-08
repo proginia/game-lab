@@ -24,6 +24,22 @@ const equipmentDefs={
 
 // Percentages use 0–100, except probability multipliers explicitly named rate.
 const gameSettings={
+ election:{base:20,power:7,speech:7,cunning:7,fameFactor:2,fame:5,powerDamage:25,deceitGrudge:3,shellPercent:85,food:8,foodPercent:75},
+ ruin:{base:45,cunning:5,rarePercent:25,damage:20},
+ beast:{bearRate:.25,fightBase:25,power:7,food:5,fame:1,fightDamage:35,escapeBase:45,cunning:5,escapeDamage:15},
+ proposalBalance:{base:15,beauty:3,fame:3,speech:2,affection:4,difference:7,cap:75,gold:15,rainbow:25},
+ socialBalance:{friend:15,help:10,gift:{일반:10,황금:20,무지개:35},incomingMin:15,incomingFactor:.2,rejectLoss:20,rejectFactor:.5,annualBirth:15,fertileBirth:25},
+ craft:{ranks:{일반:[45,5],황금:[15,5],무지개:[3,3]},slaveMultiplier:.8,materialLossPercent:30},
+ war:{warningYears:[1,2],sizeMin:5,sizeMax:20,extraEnemies:3,winDamage:[0,18],lossDamage:[0,42],enemyWinDamage:[0,45],enemyLossDamage:[0,18],playerWinDamage:[5,20],playerLossDamage:[5,65],winFame:5,lossWealth:5},
+ raidAction:{tribute:5,capturePercent:40,winFame:2,lootPercent:15,slaveLootPercent:10,killPercent:8,base:20,powerFactor:3,enemyPivot:5,enemyFactor:5,supportPowerFactor:1.5,supportGearFactor:.5,supportLuckFactor:5,supportWinDamage:[5,18],supportLossDamage:[5,35],dogWinDamage:[0,18],dogLossDamage:[0,42],winCounter:3,lossCounter:1},
+ captiveTurn:{escapeDamage:[15,35],workHeal:[1,4],workEscapeBonus:2,birthInterval:2},
+ rest:{food:4,heal:20,olderAge:56,elderAge:80,olderMultiplier:.8,elderMultiplier:.6},
+ facilities:{workersPerBuilding:1},
+ dogs:{max:3,hp:30,heal:5,life:[10,30],tameFood:1,tameDamage:[26,30]},
+ encounter:{talkBase:35,talkSpeech:6,talkFame:2,migrateBase:25,migrateSpeech:5,migrateFame:2,rescueFood:3,rescueFame:4,tradeFood:3,tradeWealth:4,tradeArtifactWealth:6,rarePrice:5},
+ animal:{captureBase:40,capturePower:4,captureCunning:3,huntBase:45,huntPower:4,huntCunning:2,huntFood:{닭:2,돼지:5,소:10},fallbackFood:3},
+ gather:{food:[3,8],seedPercent:5},
+ hunt:{base:35,powerFactor:6,food:[6,12],wealth:2,fame:1,damage:18},
  life:{adultAge:18,growthAge:null,explorationAge:12,menopauseAge:56,menopauseBase:20,menopausePerYear:2,
   deathAgeBands:[56,66,80,100,110,120],deathRates:[[0,2,10,25,50,75,95],[0,0,2,5,10,25,50],[0,0,0,1,3,10,25]],lateDeathAge:130,maxMortalAge:200,lateDeathPercent:99},
  stats:{inherit:{high:9,tieDrop:10,tieRise:30,maxDrop:8,highDrop:15,dropCap:70,dropBase:30,step:5,lowerRise:5,higherDrop:5,riseCap:75,riseBase:30,highBoost:10,fertileBoost:10},weights:[2,4,8,14,23,23,17,7,1.9,.1]},
@@ -52,6 +68,15 @@ function validateGameSettings(settings=gameSettings){
  if(!range(economy.workFood)||!range(economy.materialWealth)||!percent(economy.materialWealthPercent)||!percent(economy.slaveFailurePercent)||!['initialFood','initialWealth','personFood','dogFood','farmMultiplier','buildCost'].every(k=>Number.isInteger(economy[k])&&economy[k]>=0)||
     !positive(exploration.earlyYears)||exploration.earlyThresholds.length!==3||!exploration.earlyThresholds.every((v,i,a)=>percent(v)&&(!i||v>a[i-1]))||
     !percent(exploration.returningNpcRollBelow)||!Number.isFinite(exploration.artifactRate)||exploration.artifactRate<0||exploration.artifactRate>1)throw Error('Invalid economy or exploration settings');
+ const {craft,war,raidAction,captiveTurn,rest,facilities,dogs}=settings;
+ if(!positive(facilities.workersPerBuilding)||!positive(dogs.max)||!positive(dogs.hp)||!range(dogs.life)||!range(dogs.tameDamage)||
+    !range(war.warningYears)||!positive(war.sizeMin)||!positive(war.sizeMax)||war.sizeMin>war.sizeMax||
+    ![war.winDamage,war.lossDamage,war.enemyWinDamage,war.enemyLossDamage,war.playerWinDamage,war.playerLossDamage,
+      raidAction.supportWinDamage,raidAction.supportLossDamage,raidAction.dogWinDamage,raidAction.dogLossDamage,
+      captiveTurn.escapeDamage,captiveTurn.workHeal].every(range)||
+    !percent(craft.materialLossPercent)||!(craft.slaveMultiplier>=0&&craft.slaveMultiplier<=1)||
+    ![raidAction.capturePercent,raidAction.lootPercent,raidAction.slaveLootPercent,raidAction.killPercent].every(percent)||
+    !positive(captiveTurn.birthInterval)||!positive(rest.olderAge)||!positive(rest.elderAge)||rest.olderAge>rest.elderAge)throw Error('Invalid action settings');
  return true;
 }
 validateGameSettings();
