@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){const [gather,hunt,meeting]=gameSettings.exploration.earlyThresholds;return roll<=gather?'gather':roll<=hunt?'hunt':roll<=meeting?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=155;
+const BUILD=156;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
@@ -151,7 +151,8 @@ function integrityReport(){let report=GameData.inspect(s),d=$('details');$('moda
 
 
 let saveSlotBusy=false;
-function activateSaveState(state){
+async function activateSaveState(state){
+ await GameStore.replaceAutosave(state,BUILD);
  resetRuntimeTransition();
  activeInfo=null;
  gameReady=false;
@@ -161,13 +162,17 @@ function activateSaveState(state){
  closeModal();
  render();
  gameReady=true;
- save();
- if(!state)startRoulette();
+}
+async function downloadSave(state,name){
+ const bytes=await GameStore.exportBytes(state,BUILD);
+ const url=URL.createObjectURL(new Blob([bytes]));
+ const link=document.createElement('a');link.href=url;link.download=name+(bytes[0]===31?'.gz':'.json');link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function openSaveSlots(){
  const panel=gearModal('세이브 관리');
  panel.classList.add('saveSlotPanel');
- const {active,slots}=GameStore.slots();
+ const {slots}=GameStore.slots();
  const run=async action=>{
   if(saveSlotBusy||cloudBusy||rouletteRunning)return;
   saveSlotBusy=true;
@@ -175,30 +180,32 @@ function openSaveSlots(){
   try{await action()}catch(error){showSceneNotice('세이브 관리 실패: '+error.message)}
   finally{if(!rouletteRunning)document.querySelector('main').inert=false;saveSlotBusy=false}
  };
- gearButton(panel,'신규 세이브',()=>{
+ gearButton(panel,'자동 저장 · 이전 백업 복구',()=>restoreLocalBackup());
+ gearButton(panel,'자동 저장 · 계승 백업 복구',()=>restoreLocalBackup('succession'));
+ gearButton(panel,'현재 플레이 내보내기',()=>run(()=>downloadSave(s,'현재 플레이')));
+ const input=document.createElement('input');input.type='file';input.accept='.gz,.json';input.hidden=true;panel.append(input);
+ gearButton(panel,'파일 가져오기',()=>input.click());
+ input.onchange=()=>{const file=input.files[0];if(file)run(async()=>{const {state}=await GameStore.importBytes(new Uint8Array(await file.arrayBuffer()));const name=prompt('새 수동 저장 이름을 입력하세요. 현재 플레이로 불러오려면 현재를 입력하세요.',file.name);if(name==='현재'){if(confirm('자동 저장을 교체할까요?'))await activateSaveState(state)}else if(name?.trim()){await GameStore.createSlot(name,state,BUILD);openSaveSlots()}})};
+ gearButton(panel,'새 슬롯에 수동 저장',()=>{
   const name=prompt('신규 슬롯 이름','새 혈통');
-  if(name?.trim())run(async()=>activateSaveState(await GameStore.selectSlot(await GameStore.createSlot(name))));
+  if(name?.trim())run(async()=>{await GameStore.createSlot(name,s,BUILD);openSaveSlots()});
  });
  for(const row of slots){
   const article=document.createElement('section'),title=document.createElement('strong'),info=document.createElement('div');
-  title.textContent=row.name+(row.id===active?' · 플레이 중':'');
+  title.textContent=row.name;
   const m=row.meta;
   info.textContent=m?[m.player,m.gen+'대',m.year+'년',m.age+'세',m.era,m.culture,m.rank,m.at&&new Date(m.at).toLocaleString()].filter(Boolean).join(' · '):'저장 정보 없음';
   article.append(title,info);
-  if(row.id!==active)gearButton(article,'불러오기',()=>run(async()=>activateSaveState(await GameStore.selectSlot(row.id))));
+  gearButton(article,'불러오기',()=>run(async()=>activateSaveState(await GameStore.selectSlot(row.id))));
   gearButton(article,'이름 변경',()=>{
    const name=prompt('슬롯 이름',row.name);
    if(name?.trim())run(async()=>{await GameStore.renameSlot(row.id,name);openSaveSlots()});
   });
-  gearButton(article,'복제',()=>{
-   const name=prompt('복제 슬롯 이름',row.name+' 복제');
-   if(name?.trim())run(async()=>{await GameStore.cloneSlot(row.id,name,row.id===active?s:null,BUILD);openSaveSlots()});
-  });
-  if(row.id===active){
-   gearButton(article,'이전 백업 복구',()=>restoreLocalBackup());
-   gearButton(article,'계승 백업 복구',()=>restoreLocalBackup('succession'));
-  }else gearButton(article,'삭제',()=>{
-   if(confirm('「'+row.name+'」 슬롯과 해당 슬롯의 백업을 삭제할까요?'))run(async()=>{await GameStore.removeSlot(row.id);openSaveSlots()});
+  gearButton(article,'덮어쓰기',()=>{if(confirm('「'+row.name+'」에 현재 상태를 덮어쓸까요?'))run(async()=>{await GameStore.overwriteSlot(row.id,s,BUILD);openSaveSlots()})});
+  gearButton(article,'내보내기',()=>run(async()=>downloadSave(await GameStore.selectSlot(row.id),row.name)));
+  gearButton(article,'원격 저장',()=>cloud(true,row));
+  gearButton(article,'삭제',()=>{
+   if(confirm('「'+row.name+'」 수동 저장과 해당 슬롯의 백업을 삭제할까요?'))run(async()=>{await GameStore.removeSlot(row.id);openSaveSlots()});
   });
   panel.append(article);
  }
