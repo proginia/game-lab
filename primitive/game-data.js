@@ -90,7 +90,7 @@ const GameData=(()=>{
  function addFacility(s,kind){let c=context(s);s.buildings.push(kind);c.facilities.push({id:'facility:'+c.nextFacility++,kind,workers:[]});s.nextFacilityId=c.nextFacility}
  function clearFacilities(s){context(s).facilities=[];s.buildings=[]}
  function trimLogs(s){if(Array.isArray(s.logs)&&s.logs.length>gameSettings.history.logLimit)s.logs.splice(0,s.logs.length-gameSettings.history.logLimit)}
- function routineHistory(text){return /^(?:친분 형성|도움 제공|식량 부족|생활 식량|작업 실패|작업 배치|작업 교대|시설 건설|휴식|청혼 거절)(?:\s|[·!.,]|$)/.test(text)||/^일반 .+ (?:획득|제작 성공)(?:\s|[!.,]|$)/.test(text)}
+ function routineHistory(text){return /^(?:도움 받음|이주)$| 부족에서 등장$/.test(text)|| /^(?:친분 형성|도움 제공|식량 부족|생활 식량|작업 실패|작업 배치|작업 교대|시설 건설|휴식|청혼 거절)(?:\s|[·!.,]|$)/.test(text)||/^일반 .+ (?:획득|제작 성공)(?:\s|[!.,]|$)/.test(text)}
  function eventText(line){return line.replace(/^\[\d+년 \/ \d+대\] |^-?\d+년: /,'')}
  function personalHistory(s,n){const ids=context(s).eventIds,actors=s.historyActors||{};return [...(n.history||[]),...s.history.flatMap((line,i)=>actors[ids[i]]?.includes(n.fid)?[line]:[])]}
  function familyHistory(s){
@@ -107,7 +107,14 @@ const GameData=(()=>{
    return !participants||participants.some(id=>family.has(id));
   }).sort((a,b)=>(Number(a.match(/^\[(\d+)/)?.[1])||0)-(Number(b.match(/^\[(\d+)/)?.[1])||0));
  }
- function historyPush(s,line,actors=[]){let c=context(s);syncHistory(s);s.history.push(line);c.eventIds.push('history:'+c.nextEvent++);s.nextHistoryId=c.nextEvent;if(actors.length){s.historyActors??={};s.historyActors[c.eventIds.at(-1)]=[...new Set(actors)]}}
+ function historyById(s,id){const index=context(s).eventIds.indexOf(id);return index<0?null:s.history[index]}
+ function recordDeath(s,n){
+  if(n.deathEventId)return;
+  const year=n.deathYear??s.year,cause=n.deathCause,killer=n.killerName;
+  const spouses=(s.familyUnions||[]).filter(u=>u.active!==false&&(u.a===n.fid||u.b===n.fid)).map(u=>u.a===n.fid?u.b:u.a).filter(id=>characterAlive(byId(s,id)));
+  n.deathEventId=historyPush(s,'['+year+'년 / '+s.gen+'대] '+n.name+' 사망'+(cause&&cause!=='기록 없음'?' · '+cause:'')+(killer?' · 살해자: '+killer:''),[n.fid,n.killerFid,...spouses]);
+ }
+ function historyPush(s,line,actors=[]){let c=context(s);syncHistory(s);s.history.push(line);c.eventIds.push('history:'+c.nextEvent++);s.nextHistoryId=c.nextEvent;if(actors.length){s.historyActors??={};s.historyActors[c.eventIds.at(-1)]=[...new Set(actors.filter(Boolean))]}return c.eventIds.at(-1)}
  function historyRemove(s,i){let c=context(s);syncHistory(s);s.history.splice(i,1);const [id]=c.eventIds.splice(i,1);if(s.historyActors)delete s.historyActors[id]}
  function itemKind(i){return i.artifact?'artifact:'+i.artifact:i.gear?'gear:'+i.gear:i.skull?'skull:'+i.skull:i.hide?'hide:'+i.hide:'material:'+i.name}
  function characterAlive(n){return !!n&&n.alive!==false&&(n.hp==null||n.hp>0)}
@@ -205,22 +212,96 @@ const GameData=(()=>{
   for(const [slot,value] of Object.entries(s.equipment||{}))if(String(value)===String(id))s.equipment[slot]=null;
   if(String(s.displaySkullId)===String(id))s.displaySkullId=null;
  }
+ const deadTransient=['desiredGift','metCount','lastAutoBirthYear','lastMenopauseYear'];
+ function compactDead(n){
+  for(const key of deadTransient)delete n[key];
+  if(n.resident===false)delete n.resident;
+  if(n.job==='idle')delete n.job;
+ }
+ function retainLegacyDeaths(s){
+  for(const n of context(s).entities.values()){
+   if(n.alive!==false&&!(n===s.p&&n.hp<=0))continue;
+   if(!n.killerName){
+    const killers=new Set((n.history||[]).map(line=>line.match(/^\d+년: (.+)에게 살해됨$/)?.[1]).filter(Boolean));
+    if(killers.size===1)n.killerName=killers.values().next().value;
+   }
+   if(n.deathCause&&n.deathCause!=='기록 없음')continue;
+   if((n.history||[]).some(line=>/자연사 · 사망/.test(line)))n.deathCause='자연사';
+   else if(n.killerName)n.deathCause='살해';
+   else{
+    const year=n.deathYear??s.graves?.find(g=>g.fid===n.fid)?.year;
+    if(!Number.isFinite(year))continue;
+    const periods=(s.controlledPeriods||[]).filter(p=>p.fid===n.fid&&(p.startYear==null||p.startYear<=year)&&(p.endYear==null||p.endYear>=year));
+    const generation=periods.length===1?periods[0].generation:n===s.p?s.gen:null;
+    if(generation==null)continue;
+    const prefix='['+year+'년 / '+generation+'대] ';
+    const causes=new Set((s.logs||[]).filter(line=>line.startsWith(prefix)).map(line=>{
+     const text=line.slice(prefix.length);
+     if(/^노화 · 체력 -/.test(text))return '노화';
+     if(/^식량 부족 · 체력 -/.test(text))return '식량 부족';
+     if(/원수와의 결투 패배/.test(text))return '결투 패배';
+     return null;
+    }).filter(Boolean));
+    if(causes.size===1)n.deathCause=causes.values().next().value+' (기록 기반 추정)';
+   }
+  }
+ }
+ function mergeLegacyMarriageHistory(s){
+  const c=context(s),indices=new Map(),names=new Map(),redundant=new Set();
+  syncHistory(s);
+  for(const n of c.entities.values())names.set(n.name,(names.get(n.name)||0)+1);
+  for(let i=0;i<s.history.length;i++){
+   const match=s.history[i].match(/^\[(\d+)년 \/ \d+대\] (.+)$/);
+   if(!match)continue;
+   const key=match[1]+':'+match[2];
+   if(!indices.has(key))indices.set(key,[]);
+   indices.get(key).push(i);
+  }
+  for(const union of s.familyUnions||[]){
+   const a=c.entities.get(union.a),b=c.entities.get(union.b),year=union.formedYear;
+   if(!a||!b||!Number.isInteger(year)||names.get(a.name)!==1||names.get(b.name)!==1)continue;
+   const forms=(x,y)=>[x.name+' · '+y.name+'과 결혼했다.',x.name+' · '+y.name+'와 결혼했다.',x.name+' · '+y.name+' 중매 성공 · 혼인 성립'];
+   const matches=[...forms(a,b),...forms(b,a)].flatMap(text=>indices.get(year+':'+text)||[]);
+   if(union.kind==='납치혼 배우자'){
+    for(const [captor,captive] of [[a,b],[b,a]]){
+     const summaries=[captor.name+'과 납치혼',captor.name+'와 납치혼',captive.name+' · '+captor.name+'과 납치혼'];
+     const details=[captor.name+' · '+captive.name+'과 혼인 관계 성립',captor.name+' · '+captive.name+'와 혼인 관계 성립'];
+     const summary=summaries.flatMap(text=>indices.get(year+':'+text)||[]);
+     const detail=details.flatMap(text=>indices.get(year+':'+text)||[]);
+     if(summary.length===1&&detail.length===1&&Math.abs(summary[0]-detail[0])===1){
+      const id=c.eventIds[summary[0]],removed=c.eventIds[detail[0]];
+      if((s.historyActors?.[removed]||[]).some(fid=>fid!==a.fid&&fid!==b.fid))continue;
+      s.historyActors??={};
+      s.historyActors[id]=[...new Set([...(s.historyActors[id]||[]),a.fid,b.fid])];
+      redundant.add(detail[0]);
+     }
+    }
+   }
+   if(matches.length!==1)continue;
+   const id=c.eventIds[matches[0]];
+   s.historyActors??={};
+   s.historyActors[id]=[...new Set([...(s.historyActors[id]||[]),a.fid,b.fid])];
+   for(const [person,partner] of [[a,b],[b,a]]){
+    const matching=line=>['과 결혼','와 결혼','과 혼인','와 혼인'].some(ending=>line===year+'년: '+partner.name+ending);
+    if(person.history?.filter(matching).length===1)person.history=person.history.filter(line=>!matching(line));
+   }
+  }
+  for(const index of [...redundant].sort((a,b)=>b-a))historyRemove(s,index);
+ }
  function compact(s){
+  retainLegacyDeaths(s);
+  mergeLegacyMarriageHistory(s);
   trimLogs(s);
   for(let i=s.history.length-1;i>=0;i--)if(routineHistory(eventText(s.history[i])))historyRemove(s,i);
   const c=context(s);
   for(const n of c.entities.values()){
    if(n.history?.some(line=>routineHistory(eventText(line))))n.history=n.history.filter(line=>!routineHistory(eventText(line)));
-   if(n.alive===false&&n!==s.p){
-    delete n.desiredGift;
-    if(n.resident===false)delete n.resident;
-    if(n.job==='idle')delete n.job;
-   }
+   if(n.alive===false&&n!==s.p)compactDead(n);
   }
  }
  function snapshot(s,gameVersion,advance=true){trimLogs(s);const c=context(s),itemOwners={},inventoryIds=[],warehouseIds=[],characterItems={},villageWarehouseIds={};let addPool=(owner,pool,out)=>{for(let raw of pool||[]){let item=c.addItem(raw),id=String(item.id);if(own(itemOwners,id))throw Error('아이템 중복 소유: '+id);itemOwners[id]=owner;out.push(id)}};
   addPool('inventory',s.items,inventoryIds);addPool('warehouse',s.warehouse,warehouseIds);for(let v of s.abandonedVillages||[]){let ids=[];addPool('village:'+v.id,v.items,ids);villageWarehouseIds[v.id]=ids}for(let [id,n] of c.entities){let ids=[];addPool('character:'+id,n.items,ids);if(ids.length)characterItems[id]=ids}
-  let characters=Object.create(null);for(let [id,n] of c.entities){let {items,spouse,...plain}=n;if(n.alive===false&&n!==s.p){delete plain.desiredGift;if(plain.resident===false)delete plain.resident;if(plain.job==='idle')delete plain.job}characters[id]={...plain,...(spouse?.fid?{spouseId:spouse.fid}:{})}}
+  let characters=Object.create(null);for(let [id,n] of c.entities){let {items,spouse,...plain}=n;if(n.alive===false&&n!==s.p)compactDead(plain);characters[id]={...plain,...(spouse?.fid?{spouseId:spouse.fid}:{})}}
   let items=Object.create(null);for(let [id,i] of c.itemTable){let owner=itemOwners[id];if(!owner){c.itemTable.delete(id);clearItemReferences(s,id);continue;}items[id]={...i,kindId:itemKind(i),owner,ownerId:owner?.startsWith('character:')?owner.slice(10):owner==='inventory'?s.p.fid:null}}
   let activeIds=active(s).filter(n=>n!==s.p||s.p.hp>0&&!s.dead).map(n=>n.fid),activeSet=new Set(activeIds);let references={playerId:s.p.fid,spouseId:s.spouse?.fid||null,activeCharacterIds:activeIds,historicalCharacterIds:[...c.entities.keys()].filter(id=>!activeSet.has(id)),residentIds:s.people.filter(n=>isResident(s,n)).map(n=>n.fid)};for(let k of roles)references[k+'Ids']=s[k].map(n=>n.fid);
   const omit=new Set(['p','spouse','items','warehouse','buildings','abandonedVillages',...roles]);let state={};for(let [k,v] of Object.entries(s))if(!omit.has(k))state[k]=v;
@@ -240,7 +321,7 @@ const GameData=(()=>{
   for(let [id,i] of Object.entries(table))if(i.owner!=null&&!usedItems.has(id))throw Error('소유 아이템 참조 누락: '+id);
   let villages=(e.state.abandonedVillages||[]).map(v=>({...v,items:(e.villageWarehouseIds?.[v.id]||[]).map(item)}));if(Object.keys(e.villageWarehouseIds||{}).some(id=>!villages.some(v=>v.id===id)))throw Error('이전 마을 참조 누락');let s={...e.state,abandonedVillages:villages,p:get(refs.playerId),spouse:refs.spouseId?get(refs.spouseId):null,items:(e.inventoryIds||[]).map(item),warehouse:(e.warehouseIds||[]).map(item),buildings:e.facilities.map(f=>f.kind)};
   for(let k of roles)s[k]=(refs[k+'Ids']||[]).map(get);
-  basic(s);attach(s,{saveId:e.saveId,revision:e.revision,createdAt:e.createdAt,savedAt:e.savedAt},{conflicts:e.conflicts||[],facilities:e.facilities,eventIds:e.historyIds,extraCharacters:Object.values(entities),itemRecords:Object.entries(rawItems).filter(([id])=>usedItems.has(id)).map(([,i])=>i)});for(const id of Object.keys(rawItems))if(!usedItems.has(id)){s.nextItem=Math.max(s.nextItem||1,Number(id)+1||1);clearItemReferences(s,id)}if(e.schemaVersion!==SCHEMA)compact(s);return {state:s,migrated:e.schemaVersion!==SCHEMA}
+  basic(s);attach(s,{saveId:e.saveId,revision:e.revision,createdAt:e.createdAt,savedAt:e.savedAt},{conflicts:e.conflicts||[],facilities:e.facilities,eventIds:e.historyIds,extraCharacters:Object.values(entities),itemRecords:Object.entries(rawItems).filter(([id])=>usedItems.has(id)).map(([,i])=>i)});for(const id of Object.keys(rawItems))if(!usedItems.has(id)){s.nextItem=Math.max(s.nextItem||1,Number(id)+1||1);clearItemReferences(s,id)}const migrated=e.schemaVersion!==SCHEMA||Number(e.gameVersion)<154;if(migrated)compact(s);return {state:s,migrated}
  }
  function inspect(s){let c=context(s),errors=[],seen=new Map(),artifacts=new Map(),add=(type,id,detail)=>errors.push({type,id,detail});for(let k of roles){let used=new Set();for(let n of s[k]){if(used.has(n.fid))add('duplicate-role',n.fid,k);used.add(n.fid);if(c.entities.get(n.fid)!==n)add('noncanonical-character',n.fid,k)}}if(!s.p||c.entities.get(s.p.fid)!==s.p)add('player',s.p?.fid,'현재 플레이어 참조');for(let [id,n] of c.entities){for(let key of ['father','mother','adoptiveParent','killerFid'])if(n[key]&&(!c.entities.has(n[key])||n[key]===id))add('character-reference',id,key+': '+n[key]);if(n.alive===false&&n.resident)add('dead-worker',id,n.job);if((n.alive!==false)!==c.active.has(id))add('active-character-mismatch',id,'활성 상태');if(n.resident&&n.job&&['guard','warehouse','farm','livestock','workshop'].includes(n.job)&&!s.buildings.includes(({guard:'경비초소',warehouse:'창고',farm:'밭',livestock:'가축우리',workshop:'작업장'})[n.job]))add('facility-reference',id,n.job)}
   let periods=new Set();for(let p of s.controlledPeriods||[]){if(!c.entities.has(p.fid))add('controlled-period-reference',p.fid,p.generation);if(periods.has(p.generation))add('duplicate-controlled-period',p.fid,p.generation);periods.add(p.generation)}
@@ -250,5 +331,5 @@ const GameData=(()=>{
   let activeCount=active(s).filter(n=>n!==s.p||s.p.hp>0&&!s.dead).length;return {errors,conflicts:c.conflicts.slice(),characters:c.entities.size,active:activeCount,historical:c.entities.size-activeCount,items:c.itemTable.size}
  }
  function compare(a,b){if(!a||!b)return 'missing';if(a.saveId!==b.saveId)return 'different-save';if(a.revision===b.revision)return JSON.stringify(a)===JSON.stringify(b)?'identical':'conflict';return 'diverged'} // revision alone never authorizes replacement
- return {SCHEMA,attach,context,records,groups,active,byId,nextNpcId,isResident,characterAlive,canLiveInVillage,characterStatus,changeCharacterState,normalizeDeaths,childrenOf,transfer,snapshot,decode,inspect,compare,syncFacilities,relationId,addFacility,clearFacilities,historyPush,historyRemove,familyHistory,trimLogs,routineHistory,eventText,personalHistory,destroyItem,compact};
+ return {SCHEMA,attach,context,records,groups,active,byId,nextNpcId,isResident,characterAlive,canLiveInVillage,characterStatus,changeCharacterState,normalizeDeaths,childrenOf,transfer,snapshot,decode,inspect,compare,syncFacilities,relationId,addFacility,clearFacilities,historyPush,historyRemove,historyById,recordDeath,familyHistory,trimLogs,routineHistory,eventText,personalHistory,destroyItem,compact};
 })();

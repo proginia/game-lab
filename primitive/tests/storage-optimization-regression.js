@@ -74,6 +74,43 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
    assert.ok(!GameData.context(s).itemTable.has(String(stone.id)));
   }
 
+
+  s=fresh();normalizeWorld();
+  const predecessor=s.p;
+  const victim=npc('meeting');
+  victim.metCount=7;victim.lastMenopauseYear=4;victim.lastAutoBirthYear=2;
+  kill(victim,'전쟁 부상',predecessor);
+  const deathId=victim.deathEventId;
+  assert.ok(GameData.historyById(s,deathId).includes('전쟁 부상'));
+  assert.ok(GameData.personalHistory(s,predecessor).some(line=>line.includes('전쟁 부상')));
+  for(let i=0;i<110;i++)log('식량 부족 · 체력 -1');
+  assert.equal(personDeathCause(victim),'전쟁 부상');
+  assert.ok(!s.logs.some(line=>line.includes(victim.name+' · 사망')));
+  const prize=item(true);
+  const awardId=prize.historyEventIds[0];
+  assert.ok(itemDetailLines(prize).some(line=>line===GameData.historyById(s,awardId)));
+  GameData.destroyItem(s,prize,s.items);
+  const wire=JSON.stringify(GameData.snapshot(s,BUILD,false));
+  const saved=JSON.parse(wire).characters[victim.fid];
+  assert.equal(saved.metCount,undefined);
+  assert.equal(saved.lastAutoBirthYear,undefined);
+  assert.equal(saved.lastMenopauseYear,undefined);
+  assert.equal(saved.killerFid,predecessor.fid);
+  const restored=GameData.decode(wire).state;
+  assert.equal(GameData.byId(restored,victim.fid).deathEventId,deathId);
+  assert.ok(GameData.historyById(restored,awardId).includes(prize.name));
+
+  s=fresh();normalizeWorld();
+  const spouse154=npc('meeting',s.p.sex==='남'?'여':'남');
+  assert.ok(marry(spouse154));
+  spouse154.history.push(s.year+'년: '+s.p.name+(s.p.name.endsWith('아')?'와':'과')+' 결혼','확정되지 않은 기록');
+  const old154=GameData.snapshot(s,153,false);
+  const converted154=GameData.decode(JSON.stringify(old154));
+  assert.ok(converted154.migrated);
+  assert.deepEqual([...GameData.byId(converted154.state,spouse154.fid).history],['확정되지 않은 기록']);
+  const again154=GameData.decode(JSON.stringify(GameData.snapshot(converted154.state,BUILD,false)));
+  assert.ok(!again154.migrated);
+  assert.equal(again154.state.history.length,converted154.state.history.length);
  })()`);
  console.log('Schema 2 source protection, history references, item deletion and transfer, gzip, queued save and backup: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

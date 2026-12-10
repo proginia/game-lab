@@ -55,6 +55,7 @@ for(const year of [0,100,250,500]){
   reset();
   const snapshot=JSON.parse(wire);
   return {year,pairs,bytes:byteCount(wire),gzipBytes:compressed.length,
+   composition:{historyBytes:byteCount(JSON.stringify([snapshot.state.history,snapshot.state.historyActors||{},snapshot.historyIds])),personalHistoryBytes:byteCount(JSON.stringify(Object.values(snapshot.characters).flatMap(n=>n.history||[]))),deadBytes:byteCount(JSON.stringify(Object.values(snapshot.characters).filter(n=>n.alive===false)))},
    counts:{characters:Object.keys(snapshot.characters).length,
     dead:Object.values(snapshot.characters).filter(n=>n.alive===false).length,
     unions:snapshot.state.familyUnions?.length||0,history:snapshot.state.history.length,
