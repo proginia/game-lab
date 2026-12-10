@@ -13,7 +13,7 @@ async function cloud(write){
  if(write){
  if(!res.ok&&res.status!==404)throw Error('HTTP '+res.status);
  const old=res.ok?await res.json():null;
- await GameStore.flush();const bytes=new TextEncoder().encode(GameStore.exportSave(s,BUILD));
+ await GameStore.flush();const bytes=await GameStore.exportBytes(s,BUILD);
  let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
  const body={message:'Save primitive game',content:btoa(binary)};if(old)body.sha=old.sha;
  const put=await fetch(url,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -21,11 +21,12 @@ async function cloud(write){
  status.textContent='GitHub 저장 완료';
  }else{
  if(!res.ok)throw Error('HTTP '+res.status);
- const data=await res.json(), decoded=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
- const v=GameData.decode(decoded).state;if(!biomes.includes(v.biome))throw Error('지원하지 않는 문명권');await GameStore.backupCurrent();
+ const data=await res.json(), decoded=await GameStore.importBytes(Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+ const v=decoded.state;if(!biomes.includes(v.biome))throw Error('지원하지 않는 문명권');await GameStore.backupCurrent();
  const previous=s;try{resetRuntimeTransition();s=v;s.statusCardState=null;gameReady=false;render();gameReady=true;save();status.textContent='GitHub 불러오기 완료'}catch(err){s=previous;gameReady=false;try{render();gameReady=true;save()}catch(_){}throw Error('게임 데이터 실행 오류: '+err.message)}
  }
  }catch(e){status.textContent='실패: '+e.message+(String(e.message).startsWith('HTTP ')?' · 인증키와 저장소 권한을 확인하세요.':'')}finally{cloudBusy=false}
 }
+
 
 

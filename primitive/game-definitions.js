@@ -28,6 +28,7 @@ const equipmentDefs={
 const materialKinds=['돌','조개','뼈 장식','광석'];
 const itemRankPriority={'일반':1,'황금':2,'무지개':3,'유물':4};
 const defaultGameSettings={
+ history:{logLimit:100},
  warChance:{min:5,max:95},
  shortage:{damage:12},
  workerMaterials:{kinds:['돌','조개','광석'],ranks:['일반','일반','일반','황금','무지개']},

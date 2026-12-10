@@ -1,8 +1,9 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),files=[...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map(m=>m[1]);
+const {gzipSync,gunzipSync}=require('node:zlib');
 const noop=()=>{};const fake=new Proxy(function(){return fake},{get(t,p){if(p==='then')return undefined;if(p===Symbol.toPrimitive)return ()=>0;if(p===Symbol.iterator)return function*(){};if(p==='length')return 0;if(['clientWidth','width','innerWidth'].includes(p))return 480;if(['clientHeight','height','innerHeight'].includes(p))return 216;if(p==='measureText')return ()=>({width:20});if(p==='querySelectorAll')return ()=>[];if(p==='getBoundingClientRect')return ()=>({width:480,height:216,left:0,top:0});if(p==='children')return [];return fake},set(){return true},apply(){return fake}});
 const local=new Map(),localStorage={getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
-const ctx=vm.createContext({document:fake,window:fake,localStorage,location:fake,navigator:fake,setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop,requestAnimationFrame:noop,cancelAnimationFrame:noop,getComputedStyle:()=>fake,performance,fetch:async()=>({ok:false}),console,assert,now:()=>performance.now(),byteCount:s=>Buffer.byteLength(s),heap:()=>process.memoryUsage().heapUsed});
+const ctx=vm.createContext({document:fake,window:fake,localStorage,location:fake,navigator:fake,setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop,requestAnimationFrame:noop,cancelAnimationFrame:noop,getComputedStyle:()=>fake,performance,fetch:async()=>({ok:false}),console,assert,now:()=>performance.now(),byteCount:s=>Buffer.byteLength(s),gzipSync,gunzipSync,heap:()=>process.memoryUsage().heapUsed});
 const execute=source=>vm.runInContext(source,ctx);
 for(let name of files)vm.runInContext(fs.readFileSync((process.argv[2]&&fs.existsSync(path.join(process.argv[2],name))?path.join(process.argv[2],name):path.join(root,name)),'utf8').replace(/startGame\(\);\s*$/,''),ctx,{filename:name});
 
@@ -36,6 +37,11 @@ for(const year of [0,100,250,500]){
   const root=original.find(n=>n!==s.p&&n.alive!==false&&!n.independent);
   if(root)cases.independence=()=>independentFamily(personByFid(root.fid),new Set([s.p.fid]));else delete cases.independence;
   for(const [key,pair] of Object.entries(pairs))if(pair)cases[key]=()=>{for(let i=0;i<100;i++)bloodRelation(...pair.map(personByFid))};
+  const wire=JSON.stringify(GameData.snapshot(s,BUILD,false)),compressed=gzipSync(wire);
+  Object.assign(cases,{
+   history:()=>GameData.familyHistory?GameData.familyHistory(s).reverse():s.history.slice().reverse(),
+   gzip:()=>gzipSync(wire),gunzip:()=>gunzipSync(compressed)
+  });
   const timings={};
   for(const [name,fn] of Object.entries(cases)){
    const samples=[];
@@ -47,7 +53,13 @@ for(const year of [0,100,250,500]){
    timings[name]={mean:samples.reduce((a,b)=>a+b,0)/samples.length,median:(samples[14]+samples[15])/2,max:samples[29]};
   }
   reset();
-  return {year,pairs,bytes:byteCount(JSON.stringify(GameData.snapshot(s,BUILD,false))),timings};
+  const snapshot=JSON.parse(wire);
+  return {year,pairs,bytes:byteCount(wire),gzipBytes:compressed.length,
+   counts:{characters:Object.keys(snapshot.characters).length,
+    dead:Object.values(snapshot.characters).filter(n=>n.alive===false).length,
+    unions:snapshot.state.familyUnions?.length||0,history:snapshot.state.history.length,
+    logs:snapshot.state.logs?.length||0,items:Object.keys(snapshot.items).length,
+    ownerless:Object.values(snapshot.items).filter(item=>!item.owner).length},timings};
  })()`));
 }
 console.log(JSON.stringify({build:execute('BUILD'),node:process.version,cpu:require('node:os').cpus()[0].model,results},null,2));
