@@ -78,4 +78,15 @@ main{position:fixed;top:var(--game-vtop,0px);left:0;right:0;height:var(--game-vh
 
 .gameTitleScreen{overflow:hidden;isolation:isolate}.gameTitleScreen .titlePixel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-2}.gameTitleScreen:after{content:'';position:absolute;inset:0;background:linear-gradient(#12232f55,#12231f99);z-index:-1}.gameTitleScreen strong,.gameTitleScreen span,.gameTitleScreen small{text-shadow:2px 2px #181d19}.rouletteSetup #charName,.rouletteSetup #charMeta,.rouletteSetup .rank,.rouletteSetup [data-stat] strong,.rouletteSetup .sceneWrap canvas,.rouletteSetup #desc,.rouletteSetup .annualEstimate{visibility:hidden}.startRoulette{background:#1b2525b8}
 
-.personListRow{display:flex;align-items:center;gap:6px;margin:5px 0;min-width:0}.personListInfo{flex:1 1 0;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}.personInlineStatus{color:#f0ce81;font-weight:700}.personListActions{display:flex;flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto;max-width:40%;gap:4px}.personListActions button{font-size:11px;padding:5px;white-space:normal;max-width:100%}
+
+/* Keep identity and metadata on their own row, with full-width wrapping titles. */
+.identity{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start}
+.identity>strong{white-space:nowrap}
+.identity>#charMeta{grid-column:2;grid-row:1;min-width:0;overflow-wrap:normal;word-break:keep-all}
+.identity>.rank{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;min-width:0;max-width:100%;white-space:normal}
+.identity>.rank>*{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#choices>.residentList{min-height:0;overflow:auto;align-items:start;overscroll-behavior:contain}
+#choices>.residentList>button.residentCard{height:auto;max-height:none;min-height:max-content;align-self:start;justify-content:flex-start;overflow:visible}
+#choices .residentCardTitle{flex-shrink:0;white-space:normal;overflow-wrap:anywhere}
+#details.saveSlotPanel section{margin:8px 0;padding:8px;border:1px solid #67765a;border-radius:8px}
+#details.saveSlotPanel section button{margin:4px 4px 0 0;min-height:34px}

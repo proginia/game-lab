@@ -55,7 +55,7 @@ const defaultGameSettings={
  socialBalance:{friend:15,help:10,gift:{일반:10,황금:20,무지개:35},incomingMin:15,incomingFactor:.2,rejectLoss:20,rejectFactor:.5,annualBirth:15,fertileBirth:25},
  craft:{ranks:{일반:[45,5],황금:[15,5],무지개:[3,3]},slaveMultiplier:.8,materialLossPercent:30},
  war:{warningYears:[1,2],sizeMin:5,sizeMax:20,extraEnemies:3,winDamage:[0,18],lossDamage:[0,42],enemyWinDamage:[0,45],enemyLossDamage:[0,18],playerWinDamage:[5,20],playerLossDamage:[5,65],winFame:5,lossWealth:5},
- raidAction:{returningExplorationPercent:45,returningVillagePercent:70,tribute:5,capturePercent:40,winFame:2,lootPercent:15,slaveLootPercent:10,killPercent:8,base:20,powerFactor:3,enemyPivot:5,enemyFactor:5,supportPowerFactor:1.5,supportGearFactor:.5,supportLuckFactor:5,supportWinDamage:[5,18],supportLossDamage:[5,35],dogWinDamage:[0,18],dogLossDamage:[0,42],winCounter:3,lossCounter:1},
+ raidAction:{returningExplorationPercent:45,returningVillagePercent:70,tributePercent:[10,30],capturePercent:40,winFame:2,lootPercent:15,slaveLootPercent:10,killPercent:8,base:20,powerFactor:3,enemyPivot:5,enemyFactor:5,supportPowerFactor:1.5,supportGearFactor:.5,supportLuckFactor:5,supportWinDamage:[5,18],supportLossDamage:[5,35],dogWinDamage:[0,18],dogLossDamage:[0,42],winCounter:3,lossCounter:1},
  captiveTurn:{escapeDamage:[15,35],workHeal:[1,4],workEscapeBonus:2,birthInterval:2},
  rest:{food:4,heal:20,olderAge:56,elderAge:80,olderMultiplier:.8,elderMultiplier:.6},
  facilities:{workersPerBuilding:1},
@@ -102,7 +102,7 @@ function validateGameSettings(settings=defaultGameSettings){
       captiveTurn.escapeDamage,captiveTurn.workHeal].every(range)||
     !percent(craft.materialLossPercent)||!(craft.slaveMultiplier>=0&&craft.slaveMultiplier<=1)||
     ![raidAction.capturePercent,raidAction.lootPercent,raidAction.slaveLootPercent,raidAction.killPercent].every(percent)||
-    !positive(captiveTurn.birthInterval)||!positive(rest.olderAge)||!positive(rest.elderAge)||rest.olderAge>rest.elderAge)throw Error('Invalid action settings');
+    !range(raidAction.tributePercent)||!raidAction.tributePercent.every(percent)||!positive(captiveTurn.birthInterval)||!positive(rest.olderAge)||!positive(rest.elderAge)||rest.olderAge>rest.elderAge)throw Error('Invalid action settings');
  const {creation,aging,gifts,support,nearby,rewards,migration,society,encounters,religion,explorationEvents}=settings;
  const rate=v=>Number.isFinite(v)&&v>=0&&v<=1;
  if(!positive(creation.playerHp)||!positive(creation.npcHp)||!range(creation.npcAge)||!range(creation.luck)||

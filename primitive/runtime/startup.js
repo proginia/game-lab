@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){const [gather,hunt,meeting]=gameSettings.exploration.earlyThresholds;return roll<=gather?'gather':roll<=hunt?'hunt':roll<=meeting?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=154;
+const BUILD=155;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
@@ -128,11 +128,65 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicConte
 const choiceRails=new WeakMap(),choiceDragBound=new WeakSet();let choiceLayoutQueued=false,choiceObserver=null;
 function scheduleChoiceLayout(){if(choiceLayoutQueued)return;choiceLayoutQueued=true;requestAnimationFrame(()=>{choiceLayoutQueued=false;applyChoiceLayout()})}
 function bindChoiceDrag(panel){if(choiceDragBound.has(panel))return;choiceDragBound.add(panel);let drag=null,suppress=false;panel.addEventListener('pointerdown',e=>{if(!panel.classList.contains('choiceCardLayout')||e.target.closest('.choiceCardLayout')!==panel||e.pointerType!=='mouse'||e.button!==0||e.target.closest('.choiceBackFixed')||panel.scrollWidth<=panel.clientWidth)return;drag={id:e.pointerId,x:e.clientX,left:panel.scrollLeft,moved:false};suppress=false});panel.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;let dx=e.clientX-drag.x;if(!drag.moved&&Math.abs(dx)>6){drag.moved=true;panel.setPointerCapture?.(e.pointerId)}if(drag.moved){panel.scrollLeft=drag.left-dx;e.preventDefault()}});let end=e=>{if(!drag||drag.id!==e.pointerId)return;suppress=drag.moved;drag=null;if(suppress)setTimeout(()=>{suppress=false},400)};panel.addEventListener('pointerup',end);panel.addEventListener('pointercancel',end);panel.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true)}
-function applyChoiceLayout(){let root=$('choices');if(!root)return;if(choiceObserver)choiceObserver.disconnect();try{for(let b of root.querySelectorAll('button')){let back=b.textContent.trim()==='돌아가기';b.classList.toggle('choiceBackFixed',back);if(back)b.hidden=false}let containers=[root,...root.querySelectorAll('.residentList,.homeSubmenu,.residentMenuGrid,.homeMenu,.residentGiftActions,.craftFooter,.equipFooter,.gearPanel:not(.craftCompact):not(.equipCompact)')];for(let panel of containers){let children=[...panel.children],buttons=children.filter(e=>e.tagName==='BUTTON'&&!e.classList.contains('choiceBackFixed')),other=children.filter(e=>e.tagName!=='BUTTON'&&!e.classList.contains('choicePager'));for(let old of children.filter(e=>e.classList.contains('choicePager')))old.remove();if(!buttons.length||other.some(e=>e.querySelector('button'))){panel.classList.remove('choiceCardLayout');panel.style.removeProperty('--choice-rows');for(let b of buttons)b.hidden=false;continue}panel.classList.add('choiceCardLayout');let resident=panel.classList.contains('residentList'),cols=Math.min(buttons.length,resident?3:4),peek=resident&&buttons.length>3,cardWidth=peek?'calc((100% - 12px)/3.13)':'calc((100% - '+(Math.max(0,cols-1)*4)+'px)/'+cols+')';panel.style.setProperty('--choice-cols',String(cols));panel.style.setProperty('--choice-width',cardWidth);let last=choiceRails.get(panel),same=last&&last.length===buttons.length&&last.every((b,i)=>b===buttons[i]);choiceRails.set(panel,buttons);for(let [i,e] of other.entries()){e.style.gridRow=String(i+1);e.style.gridColumn='1/'+(cols+1)}for(let b of buttons){b.classList.add('choiceCard');b.hidden=false;b.style.gridRow=String(other.length+1);b.style.gridColumn=''}panel.style.setProperty('--choice-rows',[...other.map(()=> 'auto'),'minmax(0,1fr)'].join(' '));panel.scrollTop=0;if(!same)panel.scrollLeft=0;bindChoiceDrag(panel)}}finally{if(choiceObserver)choiceObserver.observe(root,{childList:true,subtree:true})}}
+function applyChoiceLayout(){let root=$('choices');if(!root)return;if(choiceObserver)choiceObserver.disconnect();try{for(let b of root.querySelectorAll('button')){let back=b.textContent.trim()==='돌아가기';b.classList.toggle('choiceBackFixed',back);if(back)b.hidden=false}let containers=[root,...root.querySelectorAll('.residentList,.homeSubmenu,.residentMenuGrid,.homeMenu,.residentGiftActions,.craftFooter,.equipFooter,.gearPanel:not(.craftCompact):not(.equipCompact)')];for(let panel of containers){let children=[...panel.children],buttons=children.filter(e=>e.tagName==='BUTTON'&&!e.classList.contains('choiceBackFixed')),other=children.filter(e=>e.tagName!=='BUTTON'&&!e.classList.contains('choicePager'));for(let old of children.filter(e=>e.classList.contains('choicePager')))old.remove();if(!buttons.length||other.some(e=>e.querySelector('button'))){panel.classList.remove('choiceCardLayout');panel.style.removeProperty('--choice-rows');for(let b of buttons)b.hidden=false;continue}panel.classList.add('choiceCardLayout');let resident=panel.classList.contains('residentList'),cols=Math.min(buttons.length,resident?3:4),peek=resident&&buttons.length>3,cardWidth=peek?'calc((100% - 12px)/3.13)':'calc((100% - '+(Math.max(0,cols-1)*4)+'px)/'+cols+')';panel.style.setProperty('--choice-cols',String(cols));panel.style.setProperty('--choice-width',cardWidth);let last=choiceRails.get(panel),same=last&&last.length===buttons.length&&last.every((b,i)=>b===buttons[i]);choiceRails.set(panel,buttons);for(let [i,e] of other.entries()){e.style.gridRow=String(i+1);e.style.gridColumn='1/'+(cols+1)}for(let b of buttons){b.classList.add('choiceCard');b.hidden=false;b.style.gridRow=String(other.length+1);b.style.gridColumn=''}panel.style.setProperty('--choice-rows',[...other.map(()=> 'auto'),resident?'max-content':'minmax(0,1fr)'].join(' '));panel.scrollTop=0;if(!same)panel.scrollLeft=0;bindChoiceDrag(panel)}}finally{if(choiceObserver)choiceObserver.observe(root,{childList:true,subtree:true})}}
 if(typeof MutationObserver!=='undefined'){choiceObserver=new MutationObserver(scheduleChoiceLayout);choiceObserver.observe($('choices'),{childList:true,subtree:true});if(typeof ResizeObserver!=='undefined')new ResizeObserver(scheduleChoiceLayout).observe($('choices'));window.addEventListener('resize',scheduleChoiceLayout);scheduleChoiceLayout()}
 
 async function startGame(){let main=document.querySelector('main');if(main)main.inert=true;let loading=GameStore.load();await titleScreen(loading);$('save').textContent='저장 불러오는 중…';let result=await loading;if(!result.state&&!result.error)maskNewGame(true);s=result.state||fresh();s.statusCardState=null;gameReady=false;try{render();gameReady=true;if(!result.error){if(!result.state){await GameStore.save(s,BUILD);$('save').textContent='자동 저장 완료 · '+GameStore.status().mode;startRoulette()}else save()}}catch(e){gameReady=false;$('save').textContent='데이터 실행 오류 · 저장 중지: '+e.message}if(result.error){$('save').textContent=result.error;showSceneNotice(result.error)}if(main&&(result.state||result.error||!gameReady)){maskNewGame(false);main.inert=false}checkUpdate();requestAnimationFrame(function frame(t){if(gameReady&&!document.hidden&&t-lastFrame>=32){lastFrame=t;animTime=t/1000;advanceTravel(t);if(anim&&anim.kind==='move'&&t-anim.start>=anim.duration)anim=null;draw()}requestAnimationFrame(frame)})}
-async function restoreLocalBackup(slot='backup'){if(!confirm('현재 진행을 백업하고 이전 저장을 복구할까요?'))return;try{await GameStore.backupCurrent();let restored=await GameStore.restoreBackup(slot),previous=s;try{resetRuntimeTransition();s=restored;s.statusCardState=null;gameReady=false;render();gameReady=true;save()}catch(e){s=previous;gameReady=true;throw e}showSceneNotice('이전 저장 복구 완료')}catch(e){showSceneNotice('복구 실패: '+e.message)}}
+async function restoreLocalBackup(slot='backup'){if(saveSlotBusy||cloudBusy)return;if(!confirm('현재 진행을 백업하고 이전 저장을 복구할까요?'))return;try{await GameStore.backupCurrent();let restored=await GameStore.restoreBackup(slot),previous=s;try{resetRuntimeTransition();s=restored;s.statusCardState=null;gameReady=false;render();gameReady=true;save()}catch(e){s=previous;gameReady=true;throw e}showSceneNotice('이전 저장 복구 완료')}catch(e){showSceneNotice('복구 실패: '+e.message)}}
 function integrityReport(){let report=GameData.inspect(s),d=$('details');$('modalTitle').textContent='데이터 무결성 검사';$('settingsPanel').hidden=true;d.hidden=false;d.replaceChildren();let t=document.createElement('pre');t.style.whiteSpace='pre-wrap';t.textContent='인물 '+report.characters+'명 · 활성 '+report.active+'명 · 역사 '+report.historical+'명 · 아이템 '+report.items+'개\n오류 '+report.errors.length+'건 · 마이그레이션 충돌 '+report.conflicts.length+'건\n'+JSON.stringify({errors:report.errors,conflicts:report.conflicts},null,2);d.append(t);$('overlay').hidden=false}
-startGame();
 
+
+let saveSlotBusy=false;
+function activateSaveState(state){
+ resetRuntimeTransition();
+ activeInfo=null;
+ gameReady=false;
+ s=state||fresh();
+ s.statusCardState=null;
+ maskNewGame(!state);
+ closeModal();
+ render();
+ gameReady=true;
+ save();
+ if(!state)startRoulette();
+}
+function openSaveSlots(){
+ const panel=gearModal('세이브 관리');
+ panel.classList.add('saveSlotPanel');
+ const {active,slots}=GameStore.slots();
+ const run=async action=>{
+  if(saveSlotBusy||cloudBusy||rouletteRunning)return;
+  saveSlotBusy=true;
+  document.querySelector('main').inert=true;
+  try{await action()}catch(error){showSceneNotice('세이브 관리 실패: '+error.message)}
+  finally{if(!rouletteRunning)document.querySelector('main').inert=false;saveSlotBusy=false}
+ };
+ gearButton(panel,'신규 세이브',()=>{
+  const name=prompt('신규 슬롯 이름','새 혈통');
+  if(name?.trim())run(async()=>activateSaveState(await GameStore.selectSlot(await GameStore.createSlot(name))));
+ });
+ for(const row of slots){
+  const article=document.createElement('section'),title=document.createElement('strong'),info=document.createElement('div');
+  title.textContent=row.name+(row.id===active?' · 플레이 중':'');
+  const m=row.meta;
+  info.textContent=m?[m.player,m.gen+'대',m.year+'년',m.age+'세',m.era,m.culture,m.rank,m.at&&new Date(m.at).toLocaleString()].filter(Boolean).join(' · '):'저장 정보 없음';
+  article.append(title,info);
+  if(row.id!==active)gearButton(article,'불러오기',()=>run(async()=>activateSaveState(await GameStore.selectSlot(row.id))));
+  gearButton(article,'이름 변경',()=>{
+   const name=prompt('슬롯 이름',row.name);
+   if(name?.trim())run(async()=>{await GameStore.renameSlot(row.id,name);openSaveSlots()});
+  });
+  gearButton(article,'복제',()=>{
+   const name=prompt('복제 슬롯 이름',row.name+' 복제');
+   if(name?.trim())run(async()=>{await GameStore.cloneSlot(row.id,name,row.id===active?s:null,BUILD);openSaveSlots()});
+  });
+  if(row.id===active){
+   gearButton(article,'이전 백업 복구',()=>restoreLocalBackup());
+   gearButton(article,'계승 백업 복구',()=>restoreLocalBackup('succession'));
+  }else gearButton(article,'삭제',()=>{
+   if(confirm('「'+row.name+'」 슬롯과 해당 슬롯의 백업을 삭제할까요?'))run(async()=>{await GameStore.removeSlot(row.id);openSaveSlots()});
+  });
+  panel.append(article);
+ }
+}
+startGame();

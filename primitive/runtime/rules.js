@@ -8,6 +8,7 @@ const actionRules=Object.freeze({
  'FAMILY-ADOPT': adoptionBlock,
  'FAMILY-CAPTIVE-BOND': captiveBondBlock,
  'SOCIAL-REVENGE': revengeBlock,
+ 'SOCIAL-FORGIVE': forgiveBlock,
  'SOCIAL-CAPTIVE': captiveDispositionBlock,
  'SOCIAL-MIGRATION': migrationBlock,
  'WAR-ABDUCTION': abductionBlock,
@@ -85,10 +86,17 @@ function migrationBlock(n){
 function abductionBlock(n,partnerIds){
  return n.sex==='여'&&lifeAge(n)>=gameSettings.life.adultAge&&(partnerIds.has(n.fid)||!n.menopause)?null:'abduction-target';
 }
+function forgiveBlock(n){
+ if(!GameData.characterAlive(n)||!enemy(n)||!['배우자','첩','납치혼 배우자'].includes(marriageRelationship(s.p,n)))return 'forgive-target';
+ return peopleActionContext()?null:'forgive-context';
+}
 function revengeBlock(n){
  if(!revengeTarget(n))return 'revenge-target';
+ return peopleActionContext()?null:'revenge-context';
+}
+function peopleActionContext(){
  return !s.dead&&s.p.hp>0&&!travel&&!anim&&!resultBusy()&&!s.playerCaptivity&&
-    ['home','property','foodArea'].includes(s.event.type)?null:'revenge-context';
+    ['home','property','foodArea'].includes(s.event.type);
 }
 function workBlock(n,job){
  if(!residentWorker(n)||!(s.chief||s.king||n.enslaved))return 'worker-ineligible';

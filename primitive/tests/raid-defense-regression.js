@@ -22,10 +22,10 @@ execute(`(()=>{
  s.p.power=1;s.p.luck=0;assert.equal(raidProbability(attacker,0),chanceBefore);
  assert.equal(abductionChance(partner),100);assert.equal(abductionChance(other),30);
  const hp=[s.p.hp,partner.hp,other.hp,attacker.hp],wealth=s.wealth=3,food=annualFoodConsumption();
- let queue=[.99,.99],draws=0;Math.random=()=>{draws++;return queue.shift()??.99};
+ let queue=[.99,.99,.99],draws=0;Math.random=()=>{draws++;return queue.shift()??.99};
  assert.ok(payRaidTribute(attacker));
- assert.equal(draws,2);
- assert.equal(s.wealth,0);
+ assert.equal(draws,3);
+ assert.equal(s.wealth,3);
  assert.deepEqual([s.p.hp,partner.hp,other.hp,attacker.hp],hp);
  assert.ok(partner.abducted&&!other.abducted);
  assert.equal(annualFoodConsumption(),food-gameSettings.economy.personFood);
@@ -37,7 +37,7 @@ execute(`(()=>{
  const guard=npc();guard.sex='여';guard.age=30;guard.resident=true;guard.job='guard';
  s.partners=[];s.spouse=null;assert.equal(raidActor(),guard);
  guard.sex='남';assert.equal(raidActor(),null);assert.equal(raidProbability(attacker,0),0);
- assert.ok(payRaidTribute(attacker));assert.equal(s.wealth,0);
+ s.wealth=0;assert.ok(payRaidTribute(attacker));assert.equal(s.wealth,0);
  let invoked=false;chance(100,()=>{invoked=true},()=>{invoked=true},'맞서 싸운다',100,()=>!!raidActor())();assert.equal(invoked,false);
  const helper=npc();helper.sex='여';helper.age=29;helper.independent=true;
  s.fatherLineage={fid:helper.fid,independent:true,friendly:true};s.event.supportFid=helper.fid;
@@ -48,6 +48,7 @@ execute(`(()=>{
  assert.equal(raidActor(),partner);
  Math.random=()=>.01;
  raidLoss(attacker);
+ assert.ok(resultMessages.some(t=>lineResult(t).title.includes('전투에서 패배')));
  assert.ok(partner.abducted);assert.equal(partner.hp,1);assert.notEqual(partner.alive,false);
  assert.ok(enemy(attacker));
  assert.equal(GameData.byId(s,partner.fid),partner);
