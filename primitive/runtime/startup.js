@@ -8,7 +8,7 @@ function equipmentEffect(kind){let total=0;for(let slot of gearSlots){let i=equi
 function equipmentChanceBonus(label){if(/이주 권유/.test(label))return 0;if(/사냥/.test(label))return equipmentEffect('hunt');if(/결투|싸운다|전투|힘으로 도전/.test(label))return equipmentEffect('combat');if(/대화|설득|화술|지지 확보|청혼|구혼|결혼/.test(label))return equipmentEffect('persuade');return 0}
 function damagePlayer(amount,cause=eventDeathCause(),killer=null){let loss=Math.max(0,Math.round(amount*(1-equipmentEffect('armor')/100)));s.p.hp-=loss;markPlayerFatal(cause,killer);return loss}
 function chiefRareIndex(){return s.items.findIndex(i=>i.name==='조개'&&!i.gear&&!i.artifact&&!i.skull&&['황금','무지개'].includes(i.rank))}
-function materialRank(){let roll=R(1,100);return roll<=5*luckFactor()?'무지개':roll<=20*luckFactor()?'황금':'일반'}
+function materialRank(roll=R(1,100)){const c=gameSettings.rewards,factor=luckFactor();return roll<=c.materialRainbowPercent*factor?'무지개':roll<=c.materialGoldCumulativePercent*factor?'황금':'일반'}
 function awardMaterial(name,beast=null){let i={id:s.nextItem++,name,rank:materialRank(),history:[s.year+'년: '+s.p.name+' 사냥 부산물 획득']};if(beast)i.hide=beast;s.items.push(i);log(i.rank+' '+i.name+' 획득');queueItemAward(i);return i}
 function huntingByproducts(beast=null){awardMaterial('뼈 장식');if(beast)awardMaterial(beast+' 가죽',beast)}
 function materialMatches(i,def){return !!i&&!i.gear&&!i.artifact&&!i.skull&&gearRanks.includes(i.rank)&&(def.material==='맹수 가죽'?hideKinds.some(k=>i.hide===k||i.name===k+' 가죽'):i.name===def.material)}
@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){const [gather,hunt,meeting]=gameSettings.exploration.earlyThresholds;return roll<=gather?'gather':roll<=hunt?'hunt':roll<=meeting?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=150;
+const BUILD=151;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}

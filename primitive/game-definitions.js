@@ -1,6 +1,8 @@
 /* Shared static definitions; excluded from save data. */
 const maleNames=["아루","카이","나루","타르","오르","이란","바루","카론","라칸","토르","우칸","아칸","바칸","로칸","타칸","루칸","마칸","하룬","가룬","다룬","사룬","아론","바론","카룬","타론","로안","카안","라온","마론","나칸","우르","아르","바르","카르","라르","타르크","오란","우란","가란","다란","마란","사란","하란","쿠란","테란","로탄","카탄","바탄","아탄","루탄","마탄","우탄","가탄","세탄","하탄","오탄","나탄","라탄","쿠르","가르","다르","마르","사르","하르","투르","루르","코르","모르","노르","아툰","바툰","카툰","라툰","우툰","타룬","아몬","카몬","라몬","바몬","타몬","루몬","오몬","하몬","나몬","가몬","다몬","사몬"], femaleNames=["미라","세나","루아","라나","키라","아라","나라","사라","타라","우라","오라","마라","하라","리나","미나","티나","시나","카나","아나","유나","루나","모나","소나","하나","레나","리아","미아","니아","티아","시아","키아","아야","나야","라야","마야","사야","타야","우야","카야","하야","아미","나미","라미","타미","카미","루미","세라","네라","테라","메라","베라","케라","에라","아리","나리","라리","마리","사리","타리","유리","카리","하리","루리","이리","아린","나린","라린","마린","사린","타린","카린","하린","루린","아샤","나샤","라샤","마샤","타샤","카샤","루샤","아엘","라엘","미엘","세엘","나엘"], names=[...maleNames,...femaleNames], biomes=['초원','밀림','사막','해안','설원'], traits=['정직함','탐욕','용맹','신중함','친절함','야심'];
 const artifacts=[{key:'red',name:'붉은 보석',stat:'power',bonus:3,effect:'힘 +3',color:'#e65a42'},{key:'blue',name:'푸른 보석',stat:'cunning',bonus:3,effect:'지략 +3',color:'#54aaff'},{key:'green',name:'녹색 보석',stat:'beauty',bonus:3,effect:'외모 +3',color:'#70d477'},{key:'slab',name:'신의 돌판',stat:'speech',bonus:3,effect:'화술 +3 · 명성 획득 2배',color:'#777b88'},{key:'bottle',name:'투명한 보석 그릇',stat:'luck',bonus:20,effect:'운 +20 · 교역 수익 50% 증가',color:'#9ee5df'}];
+const facilityJobByKind={'창고':'warehouse','밭':'farm','가축우리':'livestock','작업장':'workshop','경비초소':'guard'};
+const facilityKindByJob=Object.fromEntries(Object.entries(facilityJobByKind).map(([kind,job])=>[job,kind]));
 const facilityTypes=['창고','밭','가축우리','작업장','경비초소'];
 const animals={닭:{capacity:3,rate:1.5},돼지:{capacity:2,rate:2},소:{capacity:1,rate:5}};
 const statKeys=["power","speech","cunning","beauty"];
@@ -24,6 +26,21 @@ const equipmentDefs={
 
 // Percentages use 0–100, except probability multipliers explicitly named rate.
 const gameSettings={
+ creation:{playerHp:100,npcHp:30,npcAge:[18,35],luck:[0,100],femaleByEvent:{raid:10,chief:10,rival:30,trade:40,rescue:60},femaleDefault:50},
+ luck:{neutral:50,lowFactor:.5,neutralFactor:1,combatPoints:5,socialPoints:10,gatherPoints:15,otherPoints:5},
+ aging:{olderAge:56,elderAge:80,damageAge:56,damage:[3,12],longLifeAge:100,fertileBirthCount:10,longLifeReduction:.5,youthReduction:.5,traitInheritancePercent:70,twinPercent:20,longevityFoodRate:.05,rejuvenationAfterAge:60,npcHeal:5},
+ gifts:{preferences:[[95,5,0],[90,9,1],[85,13,2],[80,17,3],[75,21,4],[70,25,5],[60,32,8],[50,38,12],[40,43,17],[30,45,25]]},
+ support:{father:{raid:20,war:30}},
+ explorationEvents:{regular:['gather','hunt','animal','meeting','meeting','trade','market','chief','ruin','rescue','danger','rival'],positive:['gather','trade','market','ruin'],negative:['danger','rival'],luckShiftPercent:20},
+ society:{joinPercent:5,residentAffinity:3,releaseSettlingPercent:45,releasedAffinityFloor:70},
+ encounters:{rareRollBelow:35,editorEnemyPercent:50,returningRaiderPercent:40},
+ duel:{base:50,power:7,cunning:3,min:5,max:95},
+ dispute:{legitimacy:25,fame:3,attributeBase:20,attribute:7},
+ rewards:{skullRate:.1,materialRainbowPercent:5,materialGoldCumulativePercent:20},
+ nearby:{foodPercent:25,luckBonus:15,food:[1,3]},
+ migration:{itemLoss:[1,3],residentLoss:[1,3],foodLoss:[20,40],wealthLoss:[10,30],animalLoss:[20,40]},
+ crime:{murderBase:30,cunning:6,evil:5,witnessRollBelow:35,witnessGrudge:5,failedGrudge:4,failedDamage:25},
+ religion:{tenetSlots:3},
  election:{base:20,power:7,speech:7,cunning:7,fameFactor:2,fame:5,powerDamage:25,deceitGrudge:3,shellPercent:85,food:8,foodPercent:75},
  ruin:{base:45,cunning:5,rarePercent:25,damage:20},
  beast:{bearRate:.25,fightBase:25,power:7,food:5,fame:1,fightDamage:35,escapeBase:45,cunning:5,escapeDamage:15},
@@ -31,7 +48,7 @@ const gameSettings={
  socialBalance:{friend:15,help:10,gift:{일반:10,황금:20,무지개:35},incomingMin:15,incomingFactor:.2,rejectLoss:20,rejectFactor:.5,annualBirth:15,fertileBirth:25},
  craft:{ranks:{일반:[45,5],황금:[15,5],무지개:[3,3]},slaveMultiplier:.8,materialLossPercent:30},
  war:{warningYears:[1,2],sizeMin:5,sizeMax:20,extraEnemies:3,winDamage:[0,18],lossDamage:[0,42],enemyWinDamage:[0,45],enemyLossDamage:[0,18],playerWinDamage:[5,20],playerLossDamage:[5,65],winFame:5,lossWealth:5},
- raidAction:{tribute:5,capturePercent:40,winFame:2,lootPercent:15,slaveLootPercent:10,killPercent:8,base:20,powerFactor:3,enemyPivot:5,enemyFactor:5,supportPowerFactor:1.5,supportGearFactor:.5,supportLuckFactor:5,supportWinDamage:[5,18],supportLossDamage:[5,35],dogWinDamage:[0,18],dogLossDamage:[0,42],winCounter:3,lossCounter:1},
+ raidAction:{returningExplorationPercent:45,returningVillagePercent:70,tribute:5,capturePercent:40,winFame:2,lootPercent:15,slaveLootPercent:10,killPercent:8,base:20,powerFactor:3,enemyPivot:5,enemyFactor:5,supportPowerFactor:1.5,supportGearFactor:.5,supportLuckFactor:5,supportWinDamage:[5,18],supportLossDamage:[5,35],dogWinDamage:[0,18],dogLossDamage:[0,42],winCounter:3,lossCounter:1},
  captiveTurn:{escapeDamage:[15,35],workHeal:[1,4],workEscapeBonus:2,birthInterval:2},
  rest:{food:4,heal:20,olderAge:56,elderAge:80,olderMultiplier:.8,elderMultiplier:.6},
  facilities:{workersPerBuilding:1},
@@ -77,7 +94,50 @@ function validateGameSettings(settings=gameSettings){
     !percent(craft.materialLossPercent)||!(craft.slaveMultiplier>=0&&craft.slaveMultiplier<=1)||
     ![raidAction.capturePercent,raidAction.lootPercent,raidAction.slaveLootPercent,raidAction.killPercent].every(percent)||
     !positive(captiveTurn.birthInterval)||!positive(rest.olderAge)||!positive(rest.elderAge)||rest.olderAge>rest.elderAge)throw Error('Invalid action settings');
+ const {creation,aging,gifts,support,nearby,rewards,migration,society,encounters,religion,explorationEvents}=settings;
+ const rate=v=>Number.isFinite(v)&&v>=0&&v<=1;
+ if(!positive(creation.playerHp)||!positive(creation.npcHp)||!range(creation.npcAge)||!range(creation.luck)||
+   !percent(creation.femaleDefault)||!Object.values(creation.femaleByEvent).every(percent))throw Error('Invalid creation settings');
+ if(!range(aging.damage)||!positive(aging.damageAge)||!positive(aging.olderAge)||!positive(aging.elderAge)||aging.olderAge>=aging.elderAge||
+   !positive(aging.longLifeAge)||!positive(aging.fertileBirthCount)||!positive(aging.rejuvenationAfterAge)||
+   ![aging.longLifeReduction,aging.youthReduction,aging.longevityFoodRate].every(rate)||
+   ![aging.traitInheritancePercent,aging.twinPercent].every(percent))throw Error('Invalid aging settings');
+ if(gifts.preferences.length!==stats.weights.length||!gifts.preferences.every(row=>row.length===3&&row.every(percent)&&row.reduce((a,b)=>a+b,0)===100)||
+   !Object.values(support.father).every(percent)||!Object.values(society).every(percent)||!Object.values(encounters).every(percent)||
+   !range(nearby.food)||!percent(nearby.foodPercent)||!percent(nearby.luckBonus)||
+   !rate(rewards.skullRate)||!percent(rewards.materialRainbowPercent)||!percent(rewards.materialGoldCumulativePercent)||
+   rewards.materialRainbowPercent>rewards.materialGoldCumulativePercent||!Object.values(migration).every(range)||!positive(religion.tenetSlots))throw Error('Invalid reward or social settings');
+ const eventIds=new Set(['gather','hunt','animal','meeting','trade','market','chief','ruin','rescue','danger','rival']);
+ if(!percent(explorationEvents.luckShiftPercent)||!['regular','positive','negative'].every(k=>Array.isArray(explorationEvents[k])&&explorationEvents[k].length&&explorationEvents[k].every(id=>eventIds.has(id))))throw Error('Invalid exploration event reference');
  return true;
 }
 validateGameSettings();
 function isAdultAge(age){return age>=gameSettings.life.adultAge}
+
+// Overrides are configuration, never part of the save. Existing editor
+// overrides are read separately from the game state at their call sites.
+const gameSettingOverrides={era:{},doctrine:{}};
+const overrideBounds={
+ 'nearby.foodPercent':[0,100],
+ 'military.abductionBase':[0,100],
+ 'military.abductionPerBeauty':[0,Infinity],
+ 'society.joinPercent':[0,100]
+};
+function resolveGameSetting(section,key,era,doctrines={},editorValue){
+ const id=section+'.'+key;
+ let value=gameSettingOverrides.era[era]?.[id]??gameSettings[section][key];
+ for(const [doctrine,choices] of Object.entries(gameSettingOverrides.doctrine)){
+  value=choices[doctrines[doctrine]]?.[id]??value;
+ }
+ return editorValue??value;
+}
+function setGameSettingOverride(scope,selector,id,value,choice){
+ const bounds=overrideBounds[id];
+ const rule=scope==='doctrine'?customRules.find(r=>r.key===selector):null;
+ if(!bounds||!(scope==='era'?eras.includes(selector):selector==='gender'&&sectionIsMilitary(id)&&rule?.options.includes(choice)))throw Error('Invalid setting override reference');
+ if(value!==null&&(!Number.isFinite(value)||value<bounds[0]||value>bounds[1]))throw Error('Invalid setting override value');
+ const group=scope==='era'?(gameSettingOverrides.era[selector]??={}):
+   ((gameSettingOverrides.doctrine[selector]??={})[choice]??={});
+ if(value===null)delete group[id];else group[id]=value;
+}
+function sectionIsMilitary(id){return id.startsWith('military.')}
