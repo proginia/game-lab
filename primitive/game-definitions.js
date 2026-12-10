@@ -25,7 +25,13 @@ const equipmentDefs={
 };
 
 // Percentages use 0–100, except probability multipliers explicitly named rate.
-const gameSettings={
+const materialKinds=['돌','조개','뼈 장식','광석'];
+const itemRankPriority={'일반':1,'황금':2,'무지개':3,'유물':4};
+const defaultGameSettings={
+ warChance:{min:5,max:95},
+ shortage:{damage:12},
+ workerMaterials:{kinds:['돌','조개','광석'],ranks:['일반','일반','일반','황금','무지개']},
+ chiefLoss:{motherPerBeauty:8,motherMaxPercent:85},
  creation:{playerHp:100,npcHp:30,npcAge:[18,35],luck:[0,100],femaleByEvent:{raid:10,chief:10,rival:30,trade:40,rescue:60},femaleDefault:50},
  luck:{neutral:50,lowFactor:.5,neutralFactor:1,combatPoints:5,socialPoints:10,gatherPoints:15,otherPoints:5},
  aging:{olderAge:56,elderAge:80,damageAge:56,damage:[3,12],longLifeAge:100,fertileBirthCount:10,longLifeReduction:.5,youthReduction:.5,traitInheritancePercent:70,twinPercent:20,longevityFoodRate:.05,rejuvenationAfterAge:60,npcHeal:5},
@@ -59,16 +65,18 @@ const gameSettings={
  hunt:{base:35,powerFactor:6,food:[6,12],wealth:2,fame:1,damage:18},
  life:{adultAge:18,growthAge:null,explorationAge:12,menopauseAge:56,menopauseBase:20,menopausePerYear:2,
   deathAgeBands:[56,66,80,100,110,120],deathRates:[[0,2,10,25,50,75,95],[0,0,2,5,10,25,50],[0,0,0,1,3,10,25]],lateDeathAge:130,maxMortalAge:200,lateDeathPercent:99},
- stats:{inherit:{high:9,tieDrop:10,tieRise:30,maxDrop:8,highDrop:15,dropCap:70,dropBase:30,step:5,lowerRise:5,higherDrop:5,riseCap:75,riseBase:30,highBoost:10,fertileBoost:10},weights:[2,4,8,14,23,23,17,7,1.9,.1]},
+ stats:{minimum:1,fallback:5,inherit:{high:9,tieDrop:10,tieRise:30,maxDrop:8,highDrop:15,dropCap:70,dropBase:30,step:5,lowerRise:5,higherDrop:5,riseCap:75,riseBase:30,highBoost:10,fertileBoost:10},weights:[2,4,8,14,23,23,17,7,1.9,.1]},
  captive:{escapeBase:15,cunningFactor:5,powerFactor:2,escapeMin:5,escapeMax:85,bondPercent:15,birthPercent:15,bondEscapeBonus:5,birthEscapeBonus:10},
  title:{chiefInheritance:{descendant:[15,65],sibling:[10,50],halfSibling:[8,40],nephew:[5,35],collateral:[3,25],inLaw:[0,0]}},
  relation:{departureRollMax:200,departureBase:100,familyDeparturePercent:50},
- military:{raid:{base:7,grudge:3,wealth:.7,item:7,chief:10,min:7,max:75,recoveryDelay:1,recoverySpan:4},abductionBase:30,abductionPerBeauty:7,raidDogBonus:5,raidWinDamage:[10,30],raidLossBase:10,raidLossPerPower:4,raidLossExtra:[0,4]},
+ military:{raid:{spouseBeautyFactor:1,base:7,grudge:3,wealth:.7,item:7,chief:10,min:7,max:75,recoveryDelay:1,recoverySpan:4},abductionBase:30,abductionPerBeauty:7,raidDogBonus:5,raidWinDamage:[10,30],raidLossBase:10,raidLossPerPower:4,raidLossExtra:[0,4]},
  economy:{initialFood:12,initialWealth:3,personFood:1,dogFood:1,farmMultiplier:3,buildCost:4,workFood:[1,3],materialWealth:[1,2],materialWealthPercent:20,slaveFailurePercent:25},
  exploration:{earlyYears:10,earlyThresholds:[40,70,95],returningNpcRollBelow:30,artifactRate:.025}
 };
-function validateGameSettings(settings=gameSettings){
+function validateGameSettings(settings=defaultGameSettings){
  const {life,stats,captive,title,relation,military,economy,exploration}=settings;
+ if(!Number.isInteger(stats.minimum)||stats.minimum<1||!Number.isFinite(stats.fallback)||stats.fallback<stats.minimum||!Number.isFinite(settings.shortage.damage)||settings.shortage.damage<0||!settings.workerMaterials.kinds.every(k=>materialKinds.includes(k))||!settings.workerMaterials.ranks.every(k=>gearRanks.includes(k)))throw Error('Invalid stat or worker settings');
+ if(!Number.isFinite(settings.warChance.min)||!Number.isFinite(settings.warChance.max)||settings.warChance.min<0||settings.warChance.max>100||settings.warChance.min>settings.warChance.max)throw Error('Invalid war chance');
  const percent=v=>Number.isFinite(v)&&v>=0&&v<=100;
  const positive=v=>Number.isInteger(v)&&v>0;
  const range=v=>Array.isArray(v)&&v.length===2&&v.every(x=>Number.isInteger(x)&&x>=0)&&v[0]<=v[1];
@@ -114,30 +122,69 @@ function validateGameSettings(settings=gameSettings){
 validateGameSettings();
 function isAdultAge(age){return age>=gameSettings.life.adultAge}
 
-// Overrides are configuration, never part of the save. Existing editor
-// overrides are read separately from the game state at their call sites.
-const gameSettingOverrides={era:{},doctrine:{}};
-const overrideBounds={
- 'nearby.foodPercent':[0,100],
- 'military.abductionBase':[0,100],
- 'military.abductionPerBeauty':[0,Infinity],
- 'society.joinPercent':[0,100]
-};
-function resolveGameSetting(section,key,era,doctrines={},editorValue){
- const id=section+'.'+key;
- let value=gameSettingOverrides.era[era]?.[id]??gameSettings[section][key];
+// Overrides are memory-only. Ancestor entries are resolved independently.
+const gameSettingOverrides={era:Object.create(null),doctrine:Object.create(null)};
+const overrideKeys=new Set();
+function settingAt(root,path){return path.reduce((value,key)=>Object.hasOwn(value??{},key)?value[key]:undefined,root)}
+function activeSetting(id,base,era,doctrines){
+ if(!overrideKeys.has(id))return base;
+ let value=gameSettingOverrides.era[era]?.[id]??base;
  for(const [doctrine,choices] of Object.entries(gameSettingOverrides.doctrine)){
-  value=choices[doctrines[doctrine]]?.[id]??value;
+  const choice=doctrines?doctrines[doctrine]:doctrineValue(doctrine);
+  value=choices[choice]?.[id]??value;
  }
- return editorValue??value;
+ return value;
+}
+const settingViews=new WeakMap();
+function settingView(section,path=[]){
+ if(settingViews.has(section))return settingViews.get(section);
+ const ids=new Map();
+ const view=new Proxy(section,{
+  get(target,key){
+   const base=target[key];
+   if(typeof key!=='string'||!Object.hasOwn(target,key))return base;
+   if(base&&typeof base==='object'&&!Array.isArray(base))return settingViews.get(base)??settingView(base,[...path,key]);
+   if(!overrideKeys.size)return base;
+   if(!ids.has(key))ids.set(key,[...path,key].join('.'));
+   const id=ids.get(key);
+   return overrideKeys.has(id)?activeSetting(id,base,s?.era):base;
+  }
+ });
+ settingViews.set(section,view);return view;
+}
+const gameSettings=settingView(defaultGameSettings);
+function resolveGameSetting(section,key,era,doctrines={},editorValue){
+ return editorValue??activeSetting(section+'.'+key,defaultGameSettings[section][key],era,doctrines);
+}
+function validateOverrideShape(value,base,id){
+ if(Array.isArray(base)){
+  if(!Array.isArray(value)||!value.length||((typeof base[0]!=='string')&&value.length!==base.length))throw Error('Invalid setting override value');
+  for(let i=0;i<value.length;i++)validateOverrideShape(value[i],base[i]??base[0],id);
+ }else if(base===null){
+  if(value!==null&&!(Number.isInteger(value)&&value>0))throw Error('Invalid setting override value');
+ }else if(typeof base==='number'){
+  const percentage=/Percent$/.test(id)||id.startsWith('support.father.');
+  if(!Number.isFinite(value)||value<0||percentage&&value>100||/Rate$/.test(id)&&value>1)throw Error('Invalid setting override value');
+ }else if(typeof base==='string'){
+  if(typeof value!=='string')throw Error('Invalid setting override value');
+ }else throw Error('Invalid setting override reference');
 }
 function setGameSettingOverride(scope,selector,id,value,choice){
- const bounds=overrideBounds[id];
+ const path=id.split('.'),base=settingAt(defaultGameSettings,path);
  const rule=scope==='doctrine'?customRules.find(r=>r.key===selector):null;
- if(!bounds||!(scope==='era'?eras.includes(selector):selector==='gender'&&sectionIsMilitary(id)&&rule?.options.includes(choice)))throw Error('Invalid setting override reference');
- if(value!==null&&(!Number.isFinite(value)||value<bounds[0]||value>bounds[1]))throw Error('Invalid setting override value');
- const group=scope==='era'?(gameSettingOverrides.era[selector]??={}):
-   ((gameSettingOverrides.doctrine[selector]??={})[choice]??={});
- if(value===null)delete group[id];else group[id]=value;
+ if(path.length<2||path.some((_,i)=>Array.isArray(settingAt(defaultGameSettings,path.slice(0,i))))||base===undefined||!(scope==='era'?eras.includes(selector):rule?.options.includes(choice)))throw Error('Invalid setting override reference');
+ if(value!==null){
+  validateOverrideShape(value,base,id);
+  if(scope==='doctrine'&&(id.startsWith('captive.')||id.startsWith('captiveTurn.')))throw Error('Invalid setting override reference');
+  if(scope==='doctrine'&&Object.entries(gameSettingOverrides.doctrine).some(([key,choices])=>key!==selector&&Object.values(choices).some(values=>Object.hasOwn(values,id))))throw Error('Conflicting doctrine override');
+  const copy=JSON.parse(JSON.stringify(defaultGameSettings));
+  settingAt(copy,path.slice(0,-1))[path.at(-1)]=value;
+  try{validateGameSettings(copy)}catch(error){throw Error('Invalid setting override value: '+error.message)}
+ }
+ const values=scope==='era'?(gameSettingOverrides.era[selector]??=Object.create(null)):
+  ((gameSettingOverrides.doctrine[selector]??=Object.create(null))[choice]??=Object.create(null));
+ if(value===null)delete values[id];else values[id]=Array.isArray(value)?JSON.parse(JSON.stringify(value)):value;
+ if(value!==null)overrideKeys.add(id);
+ else if(!Object.values(gameSettingOverrides.era).some(v=>Object.hasOwn(v,id))&&
+  !Object.values(gameSettingOverrides.doctrine).some(c=>Object.values(c).some(v=>Object.hasOwn(v,id))))overrideKeys.delete(id);
 }
-function sectionIsMilitary(id){return id.startsWith('military.')}
