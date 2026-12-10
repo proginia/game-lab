@@ -132,7 +132,21 @@ function applyChoiceLayout(){let root=$('choices');if(!root)return;if(choiceObse
 if(typeof MutationObserver!=='undefined'){choiceObserver=new MutationObserver(scheduleChoiceLayout);choiceObserver.observe($('choices'),{childList:true,subtree:true});if(typeof ResizeObserver!=='undefined')new ResizeObserver(scheduleChoiceLayout).observe($('choices'));window.addEventListener('resize',scheduleChoiceLayout);scheduleChoiceLayout()}
 
 async function startGame(){let main=document.querySelector('main');if(main)main.inert=true;let loading=GameStore.load();await titleScreen(loading);$('save').textContent='저장 불러오는 중…';let result=await loading;if(!result.state&&!result.error)maskNewGame(true);s=result.state||fresh();s.statusCardState=null;gameReady=false;try{render();gameReady=true;if(!result.error){if(!result.state){await GameStore.save(s,BUILD);$('save').textContent='자동 저장 완료 · '+GameStore.status().mode;startRoulette()}else save()}}catch(e){gameReady=false;$('save').textContent='데이터 실행 오류 · 저장 중지: '+e.message}if(result.error){$('save').textContent=result.error;showSceneNotice(result.error)}if(main&&(result.state||result.error||!gameReady)){maskNewGame(false);main.inert=false}checkUpdate();requestAnimationFrame(function frame(t){if(gameReady&&!document.hidden&&t-lastFrame>=32){lastFrame=t;animTime=t/1000;advanceTravel(t);if(anim&&anim.kind==='move'&&t-anim.start>=anim.duration)anim=null;draw()}requestAnimationFrame(frame)})}
-async function restoreLocalBackup(slot='backup'){if(saveSlotBusy||cloudBusy)return;if(!confirm('현재 진행을 백업하고 이전 저장을 복구할까요?'))return;try{await GameStore.backupCurrent();let restored=await GameStore.restoreBackup(slot),previous=s;try{resetRuntimeTransition();s=restored;s.statusCardState=null;gameReady=false;render();gameReady=true;save()}catch(e){s=previous;gameReady=true;throw e}showSceneNotice('이전 저장 복구 완료')}catch(e){showSceneNotice('복구 실패: '+e.message)}}
+async function restoreLocalBackup(slot='backup'){
+ if(saveSlotBusy||cloudBusy||rouletteRunning)return;
+ if(!confirm('현재 슬롯을 백업하고 이전 저장을 복구할까요?'))return;
+ const main=document.querySelector('main');
+ saveSlotBusy=true;
+ if(main)main.inert=true;
+ try{
+  await GameStore.backupCurrent();
+  const restored=await GameStore.restoreBackup(slot),previous=s;
+  try{resetRuntimeTransition();s=restored;s.statusCardState=null;gameReady=false;render();gameReady=true;save()}
+  catch(error){s=previous;gameReady=true;throw error}
+  showSceneNotice('이전 저장 복구 완료');
+ }catch(error){showSceneNotice('복구 실패: '+error.message)}
+ finally{saveSlotBusy=false;if(main)main.inert=false}
+}
 function integrityReport(){let report=GameData.inspect(s),d=$('details');$('modalTitle').textContent='데이터 무결성 검사';$('settingsPanel').hidden=true;d.hidden=false;d.replaceChildren();let t=document.createElement('pre');t.style.whiteSpace='pre-wrap';t.textContent='인물 '+report.characters+'명 · 활성 '+report.active+'명 · 역사 '+report.historical+'명 · 아이템 '+report.items+'개\n오류 '+report.errors.length+'건 · 마이그레이션 충돌 '+report.conflicts.length+'건\n'+JSON.stringify({errors:report.errors,conflicts:report.conflicts},null,2);d.append(t);$('overlay').hidden=false}
 
 
