@@ -7,8 +7,8 @@ function qaRestore(raw){
 function qaStart(copy){
  if(qaSession||saveSlotBusy||cloudBusy||heirSelecting||travel||anim||resultBusy())throw Error('진행 중인 동작을 마친 뒤 시작하세요.');
  const original=s,raw=copy?qaSnapshot():null;
- qaSession={original};
- try{if(raw)qaRestore(raw);else{resetRuntimeTransition();activeInfo=null;s=fresh();render()}qaSession.initial=qaSnapshot()}
+ qaSession={original,preset:copy?'현재 플레이 복제':'빈 테스트 게임'};
+ try{if(raw)qaRestore(raw);else{resetRuntimeTransition();activeInfo=null;s=fresh();render()}qaSession.initial=qaSnapshot();qaSession.initialPreset=qaSession.preset}
  catch(error){qaSession=null;s=original;throw error}
 }
 function qaEnd(){
@@ -54,42 +54,77 @@ function qaHome(n){
  GameData.changeCharacterState(s,n,'family');
  if(![...s.kids,...s.partners,...s.relatives].includes(n))s.relatives.push(n);
 }
+const qaPresets=['빈 테스트 게임','복합 가정','복합 형제관계','피랍 가족','피랍 배우자 사망','이혼 및 재혼','세습 경쟁','대가족','이혼 이전'];
 function qaPreset(id){
+ if(!qaPresets[id])throw Error('알 수 없는 프리셋입니다.');
  if(!qaSession)qaStart(false);
- resetRuntimeTransition();s=fresh();s.p.sex='남';s.p.age=45;s.food=500;s.chief=true;normalizeWorld();s.titleLineageFid=s.p.fid;
- const make=(name,sex,age,status,parents={})=>{const n=qaCreate(name,sex,age,status);qaParents(n,parents);qaHome(n);return n};
- const spouse=make('테스트 배우자','여',39),concubine=make('테스트 첩','여',38),other=qaCreate('외부 친부','남',45);
- qaUnion(s.p,spouse,'배우자');qaUnion(s.p,concubine,'첩');
- for(const [name,sex,age,status,mother,father] of [
-  ['적자','남',20,'legitimate',spouse,s.p],['적녀','여',10,'legitimate',spouse,s.p],
-  ['서자','남',19,'concubine',concubine,s.p],['서녀','여',9,'concubine',concubine,s.p],
-  ['의붓자녀','남',18,'legitimate',spouse,other],['피랍 출생','여',8,'captive',spouse,other]
- ])make(name,sex,age,status,{mother:mother.fid,father:father.fid});
- make('양녀','여',13,null,{adoptiveParent:s.p.fid});
- if([2,6,7].includes(id)){
-  const dad=make('친부','남',70),mom=make('친모','여',67),step=make('의붓모','여',64),stepDad=make('의붓부','남',66);
-  qaParents(s.p,{father:dad.fid,mother:mom.fid});qaUnion(dad,step,'배우자');qaUnion(mom,stepDad,'배우자');
-  make('친형제','남',42,'legitimate',{father:dad.fid,mother:mom.fid});
-  make('이복형제','남',38,'concubine',{father:dad.fid,mother:step.fid});
-  make('이부자매','여',35,'legitimate',{father:stepDad.fid,mother:mom.fid});
-  make('입양 형제','남',29,null,{adoptiveParent:dad.fid});
-  make('의붓자매','여',32,'legitimate',{mother:step.fid});
-  const son=s.relatives.find(n=>n.father===s.p.fid&&n.mother===spouse.fid&&n.sex==='남'),partner=make('자녀의 배우자','여',21);
-  qaUnion(son,partner,'배우자');make('손녀','여',1,'legitimate',{father:son.fid,mother:partner.fid});
- }
- if(id===3||id===4){
-  const faction='raider:'+other.fid;
-  s.warFactions={[faction]:{id:faction,label:other.name,raiderFid:other.fid}};
-  s.enemies.push(other.id);qaUnion(spouse,other,'납치혼 배우자');
-  for(const n of [spouse,...s.relatives.filter(n=>n.father===other.fid)]){
-   GameData.changeCharacterState(s,n,'abduct',faction);n.abductionCaptorFid=other.fid;n.abductionSince=s.year;
-   if(n===spouse)n.abductionBond=true;else{n.abductedBirth=true;n.birthStatus='captive'}
+ const previous=s;
+ try{
+  resetRuntimeTransition();activeInfo=null;s=fresh();
+  if(id){s.p.sex='남';s.p.age=50;s.food=500;s.chief=true;s.year=60}
+  normalizeWorld();
+  if(id)s.titleLineageFid=s.p.fid;
+  const make=(name,sex,age,status,parents={})=>{const n=qaCreate(name,sex,age,status);qaParents(n,parents);qaHome(n);return n};
+  const child=(name,sex,age,father,mother,status='legitimate')=>make(name,sex,age,status,{father:father?.fid,mother:mother?.fid});
+  const spouse=()=>{const n=qaCreate('마리','여',45);qaUnion(s.p,n,'배우자');setAffinity(n,s.p,80);return n};
+  const brothers=()=>{
+   const dad=make('친부','남',76),mom=make('친모','여',75),step=make('의붓모','여',71),stepDad=make('의붓부','남',73);
+   qaParents(s.p,{father:dad.fid,mother:mom.fid});qaUnion(dad,step,'배우자');qaUnion(mom,stepDad,'배우자');
+   const full=child('친형제','남',43,dad,mom);
+   child('이복형제','남',35,dad,step,'concubine');child('이부자매','여',32,stepDad,mom);
+   make('입양 형제','남',27,null,{adoptiveParent:dad.fid});child('의붓자매','여',29,null,step);
+   return full;
+  };
+  if(id===2)brothers();
+  if([1,3,4,5,6,7,8].includes(id)){
+   const mother=spouse(),external=id===7?null:qaCreate(id===3||id===4?'습격자 루탄':'외부 친부','남',49);
+   const eldest=child('친아들','남',24,s.p,mother);
+   if(id===3||id===4){
+    const faction='raider:'+external.fid;
+    s.warFactions={[faction]:{id:faction,label:external.name,raiderFid:external.fid}};
+    s.enemies.push(external.id);qaUnion(mother,external,'납치혼 배우자');
+    const children=[child('피랍 자녀','남',7,external,mother,'captive')];
+    if(id===4)children.push(child('성인 피랍 자녀','여',19,external,mother,'captive'));
+    for(const n of [mother,...children]){
+     GameData.changeCharacterState(s,n,'abduct',faction);n.abductionCaptorFid=external.fid;n.abductionSince=s.year;
+     if(n===mother)n.abductionBond=true;else n.abductedBirth=true;
+    }
+    if(id===4)kill(mother,'QA 설정');
+   }
+   if([1,5,6,8].includes(id)){
+    const concubine=qaCreate('첩','여',43);qaUnion(s.p,concubine,'첩');
+    child('동반 자녀','남',20,external,mother);
+    make('입양 자녀','여',12,'legitimate',{father:external.fid,mother:mother.fid,adoptiveParent:s.p.fid});
+    if(id===1||id===6){
+     child('서자','남',22,s.p,concubine,'concubine');
+     child('사생아','남',21,s.p,mother,'captive');
+     child('서출 의붓자녀','여',16,external,mother,'concubine');
+     child('사생아 의붓자녀','여',18,external,mother,'captive');
+    }
+    if(id===5){if(!divorcePartner(mother))throw Error('이혼 프리셋 구성 실패.')}
+    if(id===6){
+     const sibling=brothers(),inLaw=qaCreate('배우자 후보','여',24);
+     qaUnion(eldest,inLaw,'배우자');qaHome(inLaw);child('손녀','여',3,eldest,inLaw);
+     child('조카','남',17,sibling,null,'concubine');
+     for(const status of ['legitimate','concubine','captive'])child('미성년 '+status,'여',9,s.p,mother,status);
+    }
+   }
+   if(id===7){
+    for(let i=0;i<3;i++){
+     const adult=i===0?eldest:child('성인 자녀 '+i,'남',24+i,s.p,mother);
+     const partner=qaCreate('자녀 배우자 '+i,'여',24+i);qaUnion(adult,partner,'배우자');qaHome(partner);
+     child('손녀 '+i,'여',4,adult,partner);child('손자 '+i,'남',2,adult,partner);
+    }
+    GameData.changeCharacterState(s,qaCreate('시설 주민','남',28),'resident');
+   }
   }
-  if(id===4)kill(spouse,'QA 설정');
- }
- render();qaSession.initial=qaSnapshot();
+  render();
+  qaSession.initial=qaSnapshot();qaSession.preset=qaPresets[id];qaSession.initialPreset=qaPresets[id];
+  qaSelected=null;qaPartner=null;qaFilter='';qaGroup='전체';
+ }catch(error){s=previous;render();throw error}
 }
 function qaInspect(n){
+ const inheritance=chiefInheritanceBreakdown(s.p,n);
  const candidate=heirCandidates().find(c=>c.n.fid===n.fid);
  const rules=[['청혼','FAMILY-PROPOSAL',n],['첩','FAMILY-PROPOSAL',n,true],['이혼','FAMILY-DIVORCE',s.p,n],['입양','FAMILY-ADOPT',n],['시설','WORK-ASSIGN',n,n.job||'food']];
  return [
@@ -101,7 +136,7 @@ function qaInspect(n){
   '원수 '+enemy(n)+' · 호감도 '+affinity(s.p,n)+' / '+affinity(n,s.p),
   ...rules.map(([label,id,...args])=>label+' '+id+' '+(ruleBlock(id,...args)||'허용')),
   '청혼·재혼 확률 '+proposalFinal(n)+'% · 계승 '+(ruleBlock('SUCCESSION-HEIR',candidate)||'허용'),
-  '세습 '+chiefInheritanceCategory(s.p,n)+' · '+lineageStatus(personByFid(s.titleLineageFid)||s.p,n)+' · '+(genderEligible(n,'titleInheritance')&&candidate?.cohabiting?chiefInheritanceChance(s.p,n):0)+'%'
+  '세습 '+inheritance.category+' · '+(inheritance.adult?'성인':'미성년')+' · 기본 '+inheritance.base+'% · 보정 '+inheritance.factor*100+'% · '+(inheritance.lineage||'별도 보정 없음')+' · 최종 '+(genderEligible(n,'titleInheritance')&&candidate?.cohabiting?chiefInheritanceChance(s.p,n):0)+'%'
  ].join('\n');
 }
 function qaAdvance(count){
@@ -123,6 +158,12 @@ function openQA(){
  if(!DEV_EDITOR)return;
  const panel=gearModal('개발자 QA'),status=document.createElement('p');panel.classList.add('qaPanel');
  status.textContent=qaMessage;panel.append(status);
+ const summary=document.createElement('p'),records=GameData.records(s),home=householdIds();
+ summary.textContent=qaSession?['QA 테스트 세션',qaSession.preset,'전체 '+records.length,'가구 '+home.size,
+  '가족 '+homeFamily().length,'주민 '+records.filter(residentWorker).length,
+  '외부 '+records.filter(n=>GameData.characterAlive(n)&&!home.has(n.fid)&&!kinCategory(s.p,n)&&!familyRelationHere(n,home)&&!n.abducted).length,
+  '원수 '+records.filter(enemy).length,'피랍 '+records.filter(n=>n.abducted&&GameData.characterAlive(n)).length].join(' · '):'정상 플레이';
+ panel.append(summary);
  const menus=['테스트 세션','인물 관리','관계 편집','신분 및 소속','행동 강제 실행','통치권 및 교리','테스트 프리셋','내부 판정 검사기'];
  const select=(values,current,change)=>{
   const input=document.createElement('select');
@@ -140,16 +181,17 @@ function openQA(){
  if(qaMenu==='테스트 세션'){
   if(!qaSession){run('현재 상태 복제',()=>qaStart(true));run('새 테스트 게임',()=>qaStart(false))}
   else{
-   run('초기 상태 복원',()=>qaRestore(qaSession.initial));
-   run('체크포인트 저장',()=>{qaSession.checkpoint=qaSnapshot()});
-   run('체크포인트 불러오기',()=>{if(!qaSession.checkpoint)throw Error('체크포인트가 없습니다.');qaRestore(qaSession.checkpoint)});
+   run('빈 테스트 게임으로 초기화',()=>qaPreset(0));
+   run('현재 프리셋 초기 상태 복원',()=>{qaRestore(qaSession.initial);qaSession.preset=qaSession.initialPreset;qaSelected=null;qaPartner=null});
+   run('체크포인트 저장',()=>{qaSession.checkpoint=qaSnapshot();qaSession.checkpointPreset=qaSession.preset});
+   run('체크포인트 불러오기',()=>{if(!qaSession.checkpoint)throw Error('체크포인트가 없습니다.');qaRestore(qaSession.checkpoint);qaSession.preset=qaSession.checkpointPreset;qaSelected=null;qaPartner=null});
    gearButton(panel,'테스트 종료',qaEnd);
   }
   return;
  }
  if(!qaSession){status.textContent='테스트 세션을 먼저 시작하세요.';return}
  if(qaMenu==='테스트 프리셋'){
-  ['복합 가정 · 출생 신분과 의붓자녀','복합 형제관계 · 부모와 형제','피랍 가족 · 복수와 탈환','피랍 배우자 사망 · 생존 자녀 귀환','이혼 및 재혼 · 가구 이동','세습 경쟁 · 후보 비교','대가족 · 연간 생활'].forEach((label,i)=>run(label,()=>qaPreset(i+1)));return;
+  qaPresets.slice(1).forEach((label,i)=>run(label,()=>qaPreset(i+1)));return;
  }
  const people=GameData.records(s);
  const options=list=>[['','인물 선택'],...list.map(n=>[n.fid,`${n.name} · ${lifeAge(n)}세 · ${n.sex} · ${kinLabel(s.p,n)||'–'} · ${n.fid}`])];

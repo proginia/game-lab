@@ -215,6 +215,28 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
    qaPreset(id);
    assert.ok(GameData.inspect(s).errors.length===0,JSON.stringify(GameData.inspect(s).errors));
   }
+
+  qaPreset(1);
+  const external=personByFid(GameData.records(s).find(n=>kinCategory(s.p,n)==='의붓자녀').father);
+  s.relatives.push(external);s.familyArchive.push(external);
+  assert.ok(!homeFamily().includes(external));
+  assert.ok(!householdIds().has(external.fid));
+  assert.equal(knownPeople().find(n=>n.fid===external.fid).relation,'');
+  assert.ok(!heirCandidates().some(c=>c.n.fid===external.fid));
+  qaPreset(2);
+  assert.ok(GameData.records(s).every(n=>!n.name.startsWith('외부 친부')));
+  qaPreset(3);
+  const captor=GameData.records(s).find(enemy);
+  assert.ok(enemy(captor)&&!householdIds().has(captor.fid));
+  assert.equal(knownPeople().find(n=>n.fid===captor.fid).relation,'');
+  completeRevenge(captor,s.p);
+  assert.ok(!householdIds().has(captor.fid));
+  qaPreset(5);
+  const former=GameData.records(s).find(n=>formerSpouse(s.p,n));
+  assert.ok(formerSpouse(s.p,former)&&affinity(former,s.p)===50);
+  const stepChild=GameData.records(s).find(n=>n.mother===former.fid&&!n.adoptiveParent&&n.father!==s.p.fid);
+  assert.ok(!householdIds().has(stepChild.fid));
+  qaPreset(0);assert.equal(GameData.records(s).length,1);
   qaEnd();
   assert.equal(s,originalQA);
   assert.equal(localStorage.getItem(slot),normalSave);
