@@ -29,7 +29,7 @@ function marriageBlock(a,b,concubine=false){
  if(a.abducted||b.abducted)return 'abducted';
  const mode=doctrineValue('marriage');
  if(!kinshipAllowed(a,b))return 'kinship-doctrine';
- if(concubine&&!(mode==='첩 제도'||!mode&&(b.enslaved||s.event.type==='captive')))return 'concubine-doctrine';
+ if(concubine&&!(mode==='첩 제도'||!mode&&b.enslaved))return 'concubine-doctrine';
  if(a.alive===false||b.alive===false||lifeAge(a)<gameSettings.life.adultAge||lifeAge(b)<gameSettings.life.adultAge||a.sex===b.sex||
     a.taken||b.taken||a===s.p&&s.p.hp<=0||b===s.p&&s.p.hp<=0)return 'party-ineligible';
  const linksA=marriagePairsFor(a),linksB=marriagePairsFor(b);
@@ -38,12 +38,12 @@ function marriageBlock(a,b,concubine=false){
  const multiple=n=>mode==='복혼 허용'||!mode&&(n===s.p&&s.chief||n.chief);
  return (multiple(a)||!linksA.some(u=>u.kind!=='첩'))&&(multiple(b)||!linksB.some(u=>u.kind!=='첩'))?null:'marriage-capacity';
 }
-function proposalBlock(n,concubine=false,asCaptive=false){
+function proposalBlock(n,concubine=false){
  if(!n||n.abducted||s.dead||s.playerCaptivity)return 'proposal-unavailable';
  const reason=marriageBlock(s.p,n,concubine);
  if(reason)return reason;
  if(!concubine&&(isKnownCaptor(n)||n.enslaved||n.captor||enemy(n)))return 'restricted-target';
- if(asCaptive&&(!concubine||s.event.type!=='captive'||s.event.id!==n.id||!enemy(n)))return 'captive-conversion-context';
+ if(s.event.type==='captive'&&s.event.id===n.id)return 'resolve-captive-first';
  return null;
 }
 function divorceBlock(a,b){

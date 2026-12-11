@@ -19,7 +19,7 @@ function marriagePairsFor(n){
  return marriageQueryCache.get(n?.fid)||[];
 }
 function marriagePolicy(a,b,concubine=false){return ruleAllows('FAMILY-MARRIAGE',a,b,concubine)}
-function canMarry(n,concubine=false,asCaptive=false){return ruleAllows('FAMILY-PROPOSAL',n,concubine,asCaptive)}
+function canMarry(n,concubine=false){return ruleAllows('FAMILY-PROPOSAL',n,concubine)}
 function divorceAllowed(a,b){return ruleAllows('FAMILY-DIVORCE',a,b)}
 function formerSpouse(a,b){
  return (s.familyUnions||[]).find(u=>u.active===false&&u.endedReason==='divorce'&&u.kind==='배우자'&&familyPairKey(u.a,u.b)===familyPairKey(a.fid,b.fid));
@@ -45,14 +45,12 @@ function familyMarriageButtons(n,root){let candidates=s.kids.filter(k=>canMatchC
 function royalMarriage(n){if(!s.king||!marry(n))return false;if(activeInfo==='people')tick();render();return true}
 function divorcePartner(n){if(!s.partners.includes(n)||!partnerIsAlive(n)||!endMarriage(s.p,n))return false;s.partners=s.partners.filter(p=>p!==n);s.spouse=s.partners.find(p=>!p.concubine)||null;log(n.name+(n.concubine?' · 첩 관계 해소':' · 이혼'),[s.p.fid,n.fid],undefined,true);if(activeInfo==='people')tick();render();return true}
 function registerExistingPerson(n){let existing=s.people.find(q=>q.fid===n.fid);if(existing)return existing;let r=s.kids.find(q=>q.fid===n.fid)||s.relatives.find(q=>q.fid===n.fid)||s.ancestors.find(q=>q.fid===n.fid);if(!r)return n;let id=r.id??r.npcId??nextNpcId();let q=Object.assign(r,{id,age:lifeAge(r),alive:r.alive!==false,affection:r.affection??0,items:r.items||[],history:r.history||[]});for(let k of statKeys)q[k]=r[k]??r.base?.[k]??5;s.people.push(q);for(let v of s.relatives)if(v.fid===q.fid)v.npcId=id;return q}
-function marry(n,concubine=false,asCaptive=false){if(!canMarry(n,concubine,asCaptive))return false;const remarriage=!concubine&&formerSpouse(s.p,n);n=registerExistingPerson(n);delete n.villageAbsent;n.concubine=concubine;if(concubine)familyOnlyPartner(n);n.items??=[];n.history??=[];s.partners.push(n);rememberFamilyUnion(s.p.fid,n.fid,n.concubine?'첩':'배우자',s.year);if(!concubine){setAffinity(n,s.p,100);setAffinity(s.p,n,100)}s.spouse=s.partners.find(p=>!p.concubine)||null;while(n.items.some(i=>!i.artifact&&i.rank!=='유물'))transferRare(n);if(remarriage)for(const child of GameData.records(s))if(child.villageAbsent&&child.alive!==false&&parentIds(child).includes(n.fid)&&kinCategory(s.p,child)==='의붓자녀'){
+function marry(n,concubine=false){if(!canMarry(n,concubine))return false;const remarriage=!concubine&&formerSpouse(s.p,n);n=registerExistingPerson(n);delete n.villageAbsent;n.concubine=concubine;if(concubine)familyOnlyPartner(n);n.items??=[];n.history??=[];s.partners.push(n);rememberFamilyUnion(s.p.fid,n.fid,n.concubine?'첩':'배우자',s.year);if(!concubine){setAffinity(n,s.p,100);setAffinity(s.p,n,100)}s.spouse=s.partners.find(p=>!p.concubine)||null;while(n.items.some(i=>!i.artifact&&i.rank!=='유물'))transferRare(n);if(remarriage)for(const child of GameData.records(s))if(child.villageAbsent&&child.alive!==false&&parentIds(child).includes(n.fid)&&kinCategory(s.p,child)==='의붓자녀'){
  delete child.villageAbsent;
  if(!s.relatives.some(q=>q.fid===child.fid))s.relatives.push(child);
  }
  const sentence=josa(s.p.name,'과/와')+' '+josa(n.name,'이/가')+(remarriage?' 재혼했다.':' 결혼했다.');
  log(sentence,[s.p.fid,n.fid],undefined,true);return true}
-function canCaptiveConcubine(n){return canMarry(n,true,true)}
-function convertCaptiveConcubine(n){if(!canCaptiveConcubine(n)||!marry(n,true,true))return false;s.event={type:'home'};render();return true}
 function failTitleInheritance(rank){
  if(rank==='황제')s.emperor=false;
  if(rank==='황제'||rank==='왕')s.king=false;

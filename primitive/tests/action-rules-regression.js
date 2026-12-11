@@ -23,10 +23,10 @@ const metrics=execute(`(()=>{
  n.abducted=true;assert.equal(canMarry(n),false);assert.equal(marry(n),false);n.abducted=false;
  s.enemies.push(n.id);
  assert.equal(ruleBlock('FAMILY-PROPOSAL',n),'restricted-target');
- assert.equal(ruleBlock('FAMILY-PROPOSAL',n,true,true),'concubine-doctrine');
+ assert.equal(ruleBlock('FAMILY-PROPOSAL',n,true),'concubine-doctrine');
  s.event={type:'captive',id:n.id};
  assert.equal(ruleBlock('SOCIAL-CAPTIVE',n,'execute'),null);
- assert.equal(ruleBlock('FAMILY-PROPOSAL',n,true,true),null);
+ assert.ok(ruleBlock('FAMILY-PROPOSAL',n,true));
  const c={id:n.id,since:s.year-1,married:false};s.playerCaptivity=c;s.event={type:'enslavedPlayer',id:n.id};
  assert.equal(ruleBlock('FAMILY-CAPTIVE-BOND',n,c),null);
  assert.equal(ruleBlock('FAMILY-PROPOSAL',n),'proposal-unavailable');

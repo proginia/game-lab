@@ -39,3 +39,20 @@ function item(rare=false){let roll=R(1,100),rank=rare?'무지개':materialRank(r
 
 
 
+
+const captiveDispositions=[['석방','release'],['주민으로 편입','resident'],['노예로 편입','slave'],['사살','execute']];
+function captiveOptions(n){
+ return captiveDispositions.filter(([,action])=>ruleAllows('SOCIAL-CAPTIVE',n,captiveDispositionRule(action)));
+}
+function captiveDispositionRule(action){return ['resident','slave'].includes(action)?'settle':action}
+function disposeCaptive(n,action){
+ if(!ruleAllows('SOCIAL-CAPTIVE',n,captiveDispositionRule(action)))return false;
+ if(action==='release')release(n,true);
+ else if(action==='execute')kill(n,'처형',s.p);
+ else if(action==='resident'||action==='slave'){
+  if(!GameData.changeCharacterState(s,n,'settleCaptive',action==='slave'))return false;
+  log(n.name+(action==='slave'?' 노예 편입':' 편입'),[s.p.fid,n.fid]);
+ }else return false;
+ s.event={type:'home'};
+ return true;
+}

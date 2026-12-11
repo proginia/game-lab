@@ -108,7 +108,7 @@ function warPower(n){return Number(n.power??n.base?.power??0)||0}
 function warSummary(){let fighters=warDefenders(),enemies=warEnemies(),damageOnly=homeFamily().filter(n=>s.kids.some(k=>k.fid===n.fid)&&lifeAge(n)<gameSettings.life.adultAge),playerFights=genderEligible(s.p,'military'),a=(playerFights?s.p.power:0)+fighters.reduce((v,n)=>v+warPower(n),0),b=enemies.reduce((v,n)=>v+warPower(n),0),bonus=playerFights?equipmentEffect('combat'):0;return {fighters,enemies,damageOnly,a,b,bonus,playerFights,chance:clamp(Math.round(100*a/Math.max(1,a+b)+bonus),gameSettings.warChance.min,gameSettings.warChance.max)}}
 function warChance(){return warSummary().chance}
 function scheduleWar(){if(s.scheduledWar)return false;let nation=s.king&&s.hostileNations.length?pick(s.hostileNations):null,faction=nation?'nation:'+nation:'tribe:'+(s.nextWarFaction??=1);if(!nation)s.nextWarFaction++;s.scheduledWar={announcedYear:s.year,dueYear:s.year+R(...gameSettings.war.warningYears),type:'invasion',nation,faction,status:'warning'};return true}
-function launchScheduledWar(){let pending=s.scheduledWar;if(!pending||s.year<pending.dueYear||s.dead||s.p.hp<=0||s.playerCaptivity)return false;s.scheduledWar=null;s.lastRaidCheckYear=s.year;startWar(null,pending);return true}
+function launchScheduledWar(){let pending=s.scheduledWar;if(!pending||s.event.type==='captive'||s.year<pending.dueYear||s.dead||s.p.hp<=0||s.playerCaptivity)return false;s.scheduledWar=null;s.lastRaidCheckYear=s.year;startWar(null,pending);return true}
 function startWar(rescueFaction=null,scheduled=null){let c=gameSettings.war,count=R(c.sizeMin,Math.max(c.sizeMin,Math.min(c.sizeMax,warDefenders().length+c.extraEnemies))),ids=[],nation=scheduled?scheduled.nation:rescueFaction?.nation??(s.king&&s.hostileNations.length?pick(s.hostileNations):null),faction=scheduled?.faction||rescueFaction?.id||(nation?'nation:'+nation:'tribe:'+(s.nextWarFaction??=1));if(!nation&&!rescueFaction&&!scheduled?.faction)s.nextWarFaction++;s.warFactions??={};s.warFactions[faction]??={id:faction,nation,label:cultures.find(c=>c.id===nation)?.name||'적 부족 '+faction.split(':').at(-1)};for(let i=0;i<count;i++){let n=npc('raid');n.raider=true;n.culture=nation;ids.push(n.id)}s.lastRaidYear=s.year;s.event={type:'war',ids,nation,faction,rescue:!!rescueFaction};log(s.warFactions[faction].label+' '+count+'명 '+(rescueFaction?'탈환 전쟁':'침공'))}
 function abductionChance(n){
  const {abductionBase,abductionPerBeauty}=gameSettings.military;
@@ -130,7 +130,7 @@ function abductFamily(event){
  for(const n of homeFamily())if(ruleAllows('WAR-ABDUCTION',n,partners))attemptFamilyAbduction(n,faction,group.label,warEnemies().find(q=>q.sex==='남'&&GameData.characterAlive(q)));
 }
 function abductRaidPartners(attacker){
- if(s.event.type!=='raid'||s.event.location==='exploration'||s.p.sex!=='남'||!attacker?.fid)return;
+ if(s.event.type!=='raid'||s.event.location==='exploration'||s.p.sex!=='남'||attacker?.sex!=='남'||!attacker.fid)return;
  const faction='raider:'+attacker.fid,partners=new Set(s.partners.map(n=>n.fid));
  for(const n of homeFamily()){
   if(!partners.has(n.fid)||!ruleAllows('WAR-ABDUCTION',n,partners))continue;
@@ -195,14 +195,34 @@ function rescueFamily(faction,revengeTarget=null){
   log(josa(n.name,'이/가')+' 피랍 생활에서 벗어나 귀환했다.',[s.p.fid,n.fid],undefined,true);
  }
 }
-function completeRevenge(target,actor){
+function captureRaider(target){
+ if(!GameData.characterAlive(target))return false;
+ s.event={type:'captive',id:target.id};
+ log(target.name+' 생포',[s.p.fid,target.fid]);
+ return true;
+}
+function resolveRaidVictory(target,actor){
+ const event=s.event;
+ if(event.type!=='raid'||event.id!==target.id||event.revenge&&target.revengeComplete)return false;
+ guardFight(target,true);
+ s.fame+=gameSettings.raidAction.winFame;
+ log('침입자를 물리쳤다. · 전투 승리');
+ if(event.revenge)return completeRevenge(target);
+ if(event.location!=='exploration')recoverEnemyItems(target);
+ if(isReturningCaptor(target)){
+  kill(target,'습격 전투 부상',raidActor()||actor);
+  log(target.name+' 사살 · 재습격 종료');
+ }else if(R(1,100)<=gameSettings.raidAction.capturePercent)captureRaider(target);
+ return true;
+}
+function completeRevenge(target){
  if(!target||target.alive===false||target.revengeComplete)return false;
  const factions=new Set(['raider:'+target.fid,...Object.values(s.warFactions||{}).filter(group=>group.raiderFid===target.fid).map(group=>group.id)]);
  for(const faction of factions)rescueFamily(faction,target);
  target.revengeComplete=true;
- kill(target,'복수 전투에서 사망',actor||s.p);
- log(target.name+' 복수 성공 · 원수 사살',[s.p.fid,target.fid]);
- return true;
+ recoverEnemyItems(target,s.fatherLineage?.fid===target.fid);
+ log(target.name+' 복수 성공',[s.p.fid,target.fid],undefined,true);
+ return captureRaider(target);
 }
 function rescueMenu(){let panel=homePanel('탈환 전쟁','귀환시킬 가족의 적대 세력을 선택하세요.');if(!panel)return;for(let id of new Set(abductedFamily().map(n=>n.abductionFaction))){let f=s.warFactions?.[id];if(!f)continue;let names=abductedFamily().filter(n=>n.abductionFaction===id).map(n=>n.name).join(', ');homeSubButton(panel,f.label+' · '+names,()=>{startWar(f);render()})}homeBack(panel)}
 function resolveWar(){const c=gameSettings.war;if(resultBusy()||s.event.type!=='war'||s.dead)return;let army=warDefenders(),playerFights=genderEligible(s.p,'military'),attackParticipants=[...(playerFights?[s.p]:[]),...army,...homeFamily().filter(n=>s.kids.some(k=>k.fid===n.fid)&&!isAdultAge(lifeAge(n))&&genderEligible(n,'military'))];let before=snapshotStats(),oldHp=s.p.hp,oldWealth=s.wealth,defenders=uniquePeople([...army,...homeFamily().filter(n=>n.sex==='남'&&isAdultAge(lifeAge(n))&&!genderEligible(n,'military')),...homeFamily().filter(n=>s.kids.some(k=>k.fid===n.fid)&&lifeAge(n)<gameSettings.life.adultAge)]),attackers=warEnemies(),win=R(1,100)<=warChance(),event={...s.event};for(let n of defenders){let damage=R(...(win?c.winDamage:c.lossDamage));hurtNpc(n,damage,'전쟁 부상',damage>=npcHealth(n)&&attackers.length?pick(attackers):null);if(n.alive===false)for(let a of attackers)if(!enemy(a))s.enemies.push(a.id)}for(let n of attackers){let damage=R(...(win?c.enemyWinDamage:c.enemyLossDamage));hurtNpc(n,damage,'전쟁 부상',damage>=npcHealth(n)&&attackParticipants.length?pick(attackParticipants):null)}damagePlayer(R(...(win?c.playerWinDamage:c.playerLossDamage)),'전쟁 부상',attackers.length?pick(attackers):null);if(win){if(event.rescue)rescueFamily(event.faction);s.warWins++;s.fame+=c.winFame;log('전쟁 승리 · 명성 +'+c.winFame+' · 체력 -'+Math.max(0,oldHp-s.p.hp))}else{if(!event.rescue)abductFamily(event);s.wealth=Math.max(0,s.wealth-c.lossWealth);log('전쟁 패배 · 체력 -'+Math.max(0,oldHp-s.p.hp)+' · 재산 -'+(oldWealth-s.wealth))}queueResultStats(before,snapshotStats());s.event={type:'home'};if(s.p.hp<=0)succession();render();if(canFoundDynasty())openDynasty()}

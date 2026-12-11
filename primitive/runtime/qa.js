@@ -249,6 +249,8 @@ function openQA(){
    for(const [label,mode] of [['청혼 · 정상','normal'],['청혼 · 성공 강제','success'],['청혼 · 실패 강제','failure']])act(label,'FAMILY-PROPOSAL',[a],()=>encounterProposal(a,false,mode));
    act('입양','FAMILY-ADOPT',[a],()=>adoptPerson(a));
    act('복수','SOCIAL-REVENGE',[a],()=>startRevenge(a));
+   act('복수 승리 결과','SOCIAL-REVENGE',[a],()=>{if(startRevenge(a))finish(()=>resolveRaidVictory(a,raidActor()))});
+   run('공통 포로 메뉴 열기',()=>{if(!peopleActionContext()||!captureRaider(a))throw Error('생포 상황을 설정할 수 없습니다.')});
    act('이혼','FAMILY-DIVORCE',[s.p,a],()=>divorcePartner(a));
    run('사망 처리',()=>{if(a===s.p){a.hp=0;markPlayerFatal('QA 사망');succession()}else kill(a,'QA 사망')});
    run('계승',()=>{const c=heirCandidates().find(row=>row.n===a),reason=ruleBlock('SUCCESSION-HEIR',c);if(reason)throw Error(reason);chooseHeir(a.fid)});

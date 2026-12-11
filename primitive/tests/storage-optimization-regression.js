@@ -165,7 +165,7 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
   assert.equal(s.year,revengeYear);
   finish(()=>completeRevenge(attacker,s.p));
   assert.equal(s.year,revengeYear+1);
-  assert.equal(attacker.alive,false);
+  assert.equal(attacker.alive,true);assert.equal(s.event.type,'captive');assert.ok(disposeCaptive(attacker,'slave'));assert.ok(attacker.enslaved&&enemy(attacker));
   assert.equal(wife.abducted,false);
   assert.equal(sister.abducted,true);
   assert.ok(!canStartRevenge(attacker));

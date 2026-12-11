@@ -9,7 +9,7 @@ for(let name of files)vm.runInContext(fs.readFileSync(path.join(root,name),'utf8
 execute(`(()=>{
  render=()=>{};s=fresh();normalizeWorld();
  s.p.sex='남';s.p.age=30;s.p.power=9;
- const attacker=npc();attacker.power=6;
+ const attacker=npc('raid','남');attacker.power=6;
  const partner=npc();partner.sex='여';partner.age=27;partner.beauty=10;
  const other=npc();other.sex='여';other.age=27;other.beauty=0;
  s.partners.push(partner,other);
@@ -52,6 +52,42 @@ execute(`(()=>{
  assert.ok(partner.abducted);assert.equal(partner.hp,1);assert.notEqual(partner.alive,false);
  assert.ok(enemy(attacker));
  assert.equal(GameData.byId(s,partner.fid),partner);
+
+ for(const sex of ['남','여']){
+  s=fresh();normalizeWorld();s.p.sex='남';s.p.age=30;s.food=1000;s.wealth=100;
+  const foe=npc('raid',sex), spouse=npc('meeting','여');
+  spouse.age=25;spouse.beauty=10;s.partners.push(spouse);
+  rememberFamilyUnion(s.p.fid,spouse.fid,'배우자',s.year);
+  s.event={type:'raid',id:foe.id,location:'village'};
+  Math.random=()=>0;
+  const before=s.p.hp;
+  assert.ok(payRaidTribute(foe));
+  assert.equal(s.wealth,90);
+  assert.equal(s.p.hp,before);
+  assert.equal(!!spouse.abducted,sex==='남');
+  if(spouse.abducted)rescueFamily(spouse.abductionFaction);
+  raidLoss(foe);
+  assert.ok(s.p.hp<before);
+  assert.equal(!!spouse.abducted,sex==='남');
+  s.event={type:'home'};
+  assert.ok(canStartRevenge(foe));
+  const token={id:s.nextItem++,name:'돌',rank:'일반',history:[]};foe.items.push(token);
+  s.event={type:'raid',id:foe.id,location:'exploration',revenge:true};
+  assert.ok(resolveRaidVictory(foe,s.p));
+  assert.ok(s.items.includes(token));
+  assert.ok(!spouse.abducted);
+  assert.equal(s.event.type,'captive');
+  assert.deepEqual(captiveOptions(foe).map(([,id])=>id),['release','resident','slave','execute']);
+  assert.ok(disposeCaptive(foe,'slave'));
+  assert.ok(enemy(foe)&&foe.revengeComplete&&!canStartRevenge(foe));
+  const fid=foe.fid;s=GameData.decode(JSON.stringify(GameData.snapshot(s,BUILD,false))).state;
+  const loaded=personByFid(fid);assert.ok(enemy(loaded)&&loaded.enslaved&&loaded.revengeComplete);
+ }
+ const ordinaryRaider=npc('raid','여');
+ s.event={type:'raid',id:ordinaryRaider.id,location:'village'};
+ assert.ok(resolveRaidVictory(ordinaryRaider,s.p));
+ assert.deepEqual(captiveOptions(ordinaryRaider).map(([,id])=>id),['release','resident','slave']);
+ assert.ok(disposeCaptive(ordinaryRaider,'slave'));
  const ordinary=gameSettings.craft.ranks.일반;
  gameSettings.craft.ranks.일반=[20,2];
  assert.equal(craftingChance({power:5},'일반'),28);
