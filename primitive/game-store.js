@@ -2,6 +2,7 @@
 const GameStore=(()=>{
  'use strict';
  const legacyKey='ancestral-life-v1',fallbackKey=legacyKey+'-schema2',dbName='ancestral-life-save',table='slots';
+ function protectQA(){if(typeof qaSession!=='undefined'&&qaSession)throw Error('QA 세션의 저장소 변경은 차단됩니다.')}
  const pendingMigration=new WeakSet();
  const activeId='autosave';
  let catalog=null;
@@ -75,7 +76,7 @@ const GameStore=(()=>{
   catalog=next;
  }
  function slots(){return {active:activeId,slots:catalog?.slots.map(row=>({...row}))||[]}}
- async function createSlot(name,state,version){
+ async function createSlot(name,state,version){protectQA();
   const raw=exportSave(state,version),meta=metadata(state,new Date().toISOString());
   await flush();
   if(typeof name!=='string'||!name.trim())throw Error('슬롯 이름을 입력하세요');
@@ -93,7 +94,7 @@ const GameStore=(()=>{
   if(!state&&!raw)throw Error('복제할 저장 데이터가 없습니다');
   return createSlot(name,state||(await decodeSlot(raw)).state,version);
  }
- async function renameSlot(id,name){
+ async function renameSlot(id,name){protectQA();
   await flush();
   if(typeof name!=='string'||!name.trim()||!catalog.slots.some(row=>row.id===id))throw Error('슬롯 이름을 확인하세요');
   await setCatalog({...catalog,slots:catalog.slots.map(row=>row.id===id?{...row,name:name.trim().slice(0,60)}:row)});
@@ -105,7 +106,7 @@ const GameStore=(()=>{
   if(!raw)throw Error('저장 데이터가 없습니다');
   return (await decodeSlot(raw)).state;
  }
- async function overwriteSlot(id,state,version){
+ async function overwriteSlot(id,state,version){protectQA();
   const raw=exportSave(state,version),meta=metadata(state,new Date().toISOString());
   await flush();
   if(!catalog.slots.some(row=>row.id===id))throw Error('세이브 슬롯이 없습니다');
@@ -124,12 +125,12 @@ const GameStore=(()=>{
    try{await setCatalog(next)}catch(error){if(prior)await writeSlot('current',prior,id);throw error}
   }
  }
- async function replaceAutosave(state,version){
+ async function replaceAutosave(state,version){protectQA();
   await flush().catch(()=>{});
   allowNewGame();
   await save(state,version,true);
  }
- async function removeSlot(id){
+ async function removeSlot(id){protectQA();
   await flush();
   if(id===activeId)throw Error('현재 슬롯은 다른 슬롯으로 이동한 뒤 삭제하세요');
   if(!catalog.slots.some(row=>row.id===id))throw Error('세이브 슬롯이 없습니다');
@@ -190,7 +191,7 @@ const GameStore=(()=>{
    let legacy=catalog.autoMeta?null:localGet(legacyKey);if(!legacy)return {state:null,message:'새 게임 · '+mode};let converted=await decodeSlot(legacy);await withTimeout(writeSlot('legacy-source',legacy),8000,'원본 백업 시간 초과');pendingMigration.add(converted.state);return {state:converted.state,message:'기존 세이브를 '+mode+'로 이전 준비 완료'}
   }catch(e){blocked=true;lastError=e.message;return {state:null,error:'기존 저장을 보존했습니다. 자동 저장 중지: '+e.message}}
  }
- function save(s,version,reset=false){if(blocked)return Promise.reject(Error(lastError||'저장 차단'));let raw,meta;const id=activeId,skip=skipBackupOnce;skipBackupOnce=false;try{const snapshot=GameData.snapshot(s,version,true);raw=JSON.stringify(snapshot);meta=metadata(s,snapshot.savedAt);if(pendingMigration.has(s))GameData.decode(raw)}catch(e){lastError=e.message;return Promise.reject(e)}pending++;let work=queue.catch(()=>{}).then(async()=>{await commit(await pack(raw),id,skip,meta,reset);pendingMigration.delete(s)});queue=work.finally(()=>pending--);return queue}
+ function save(s,version,reset=false){if(typeof qaSession!=='undefined'&&qaSession)return Promise.resolve();if(blocked)return Promise.reject(Error(lastError||'저장 차단'));let raw,meta;const id=activeId,skip=skipBackupOnce;skipBackupOnce=false;try{const snapshot=GameData.snapshot(s,version,true);raw=JSON.stringify(snapshot);meta=metadata(s,snapshot.savedAt);if(pendingMigration.has(s))GameData.decode(raw)}catch(e){lastError=e.message;return Promise.reject(e)}pending++;let work=queue.catch(()=>{}).then(async()=>{await commit(await pack(raw),id,skip,meta,reset);pendingMigration.delete(s)});queue=work.finally(()=>pending--);return queue}
  function flush(){return queue}
  function exportSave(s,version){return JSON.stringify(GameData.snapshot(s,version,false))}
  async function exportBytes(s,version){
@@ -203,9 +204,9 @@ const GameStore=(()=>{
  async function importBytes(bytes){
   return decodeSlot(bytes[0]===31&&bytes[1]===139?{encoding:'gzip-v1',bytes}:new TextDecoder().decode(bytes));
  }
- async function backupCurrent(){await flush().catch(()=>{});let raw=await readSlot('current');if(raw)await writeSlot('manual-backup-'+Date.now(),raw)}
- async function backupSuccession(s,version){const id=activeId;await flush();let raw=await pack(exportSave(s,version));await withTimeout(writeSlot('succession',raw,id),8000,'계승 백업 시간 초과')}
- async function restoreBackup(slot='backup'){await flush().catch(()=>{});let raw=await readSlot(slot);if(!raw){if(slot==='succession')throw Error('계승 백업이 없습니다');raw=await readSlot('stage7-source')||await readSlot('legacy-source');if(!raw)throw Error('복구 가능한 백업이 없습니다')}let restored=await decodeSlot(raw);if(restored.migrated){await protectSource(raw);pendingMigration.add(restored.state)}let current=await readSlot('current');if(current){await writeSlot('quarantine-'+Date.now(),current);try{let currentMeta=JSON.parse(await unpack(current)),meta=GameData.context(restored.state).meta;if(currentMeta.saveId===meta.saveId&&Number.isInteger(currentMeta.revision))meta.revision=Math.max(meta.revision,currentMeta.revision)}catch(_){}}skipBackupOnce=true;blocked=false;lastError='';return restored.state}
+ async function backupCurrent(){protectQA();await flush().catch(()=>{});let raw=await readSlot('current');if(raw)await writeSlot('manual-backup-'+Date.now(),raw)}
+ async function backupSuccession(s,version){if(typeof qaSession!=='undefined'&&qaSession)return;const id=activeId;await flush();let raw=await pack(exportSave(s,version));await withTimeout(writeSlot('succession',raw,id),8000,'계승 백업 시간 초과')}
+ async function restoreBackup(slot='backup'){protectQA();await flush().catch(()=>{});let raw=await readSlot(slot);if(!raw){if(slot==='succession')throw Error('계승 백업이 없습니다');raw=await readSlot('stage7-source')||await readSlot('legacy-source');if(!raw)throw Error('복구 가능한 백업이 없습니다')}let restored=await decodeSlot(raw);if(restored.migrated){await protectSource(raw);pendingMigration.add(restored.state)}let current=await readSlot('current');if(current){await writeSlot('quarantine-'+Date.now(),current);try{let currentMeta=JSON.parse(await unpack(current)),meta=GameData.context(restored.state).meta;if(currentMeta.saveId===meta.saveId&&Number.isInteger(currentMeta.revision))meta.revision=Math.max(meta.revision,currentMeta.revision)}catch(_){}}skipBackupOnce=true;blocked=false;lastError='';return restored.state}
  function allowNewGame(){blocked=false;lastError=''}
  function status(){return {mode,blocked,lastError,pending}}
  return {load,save,flush,exportSave,exportBytes,importBytes,backupCurrent,backupSuccession,restoreBackup,allowNewGame,status,slots,createSlot,cloneSlot,renameSlot,selectSlot,overwriteSlot,replaceAutosave,removeSlot};

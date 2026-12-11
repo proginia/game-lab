@@ -193,6 +193,31 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
   assert.equal(s.p.title,null);
   s=GameData.decode(JSON.stringify(GameData.snapshot(s,BUILD,false))).state;
   assert.equal(s.items.find(i=>i.id===skull.id).displayRewarded,true);
+
+  const originalQA=s,normalSave=localStorage.getItem(slot);
+  qaStart(true);
+  assert.notEqual(s,originalQA);
+  const firstYear=s.year;
+  const firstQA=qaCreate('QA A','남',50),secondQA=qaCreate('QA B','남',20);
+  assert.notEqual(firstQA.fid,secondQA.fid);
+  qaParents(secondQA,{father:firstQA.fid});
+  assert.throws(()=>qaParents(firstQA,{father:secondQA.fid}));
+  const checkpoint=qaSnapshot();
+  s.year++;
+  await GameStore.save(s,BUILD);
+  await GameStore.backupSuccession(s,BUILD);
+  await assert.rejects(GameStore.createSlot('차단',s,BUILD));
+  assert.equal(localStorage.getItem(slot),normalSave);
+  qaRestore(checkpoint);
+  assert.equal(s.year,firstYear);
+  assert.equal(personByFid(secondQA.fid).father,firstQA.fid);
+  for(let id=1;id<=7;id++){
+   qaPreset(id);
+   assert.ok(GameData.inspect(s).errors.length===0,JSON.stringify(GameData.inspect(s).errors));
+  }
+  qaEnd();
+  assert.equal(s,originalQA);
+  assert.equal(localStorage.getItem(slot),normalSave);
  })()`);
  console.log('Schema 2 source protection, history references, item deletion and transfer, gzip, queued save and backup: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

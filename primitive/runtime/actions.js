@@ -15,13 +15,14 @@ function formerSpouse(a,b){
  return (s.familyUnions||[]).find(u=>u.active===false&&u.endedReason==='divorce'&&u.kind==='배우자'&&familyPairKey(u.a,u.b)===familyPairKey(a.fid,b.fid));
 }
 function endMarriage(a,b){if(!divorceAllowed(a,b))return false;let key=familyPairKey(a.fid,b.fid);let u=(s.familyUnions||[]).find(u=>familyPairKey(u.a,u.b)===key);if(!u){u={id:GameData.relationId(a.fid,b.fid),a:a.fid,b:b.fid,kind:'배우자'};s.familyUnions??=[];s.familyUnions.push(u)}const departing=a===s.p?b:b===s.p?a:null;
- const step=departing?s.relatives.filter(n=>kinCategory(s.p,n)==='의붓자녀'):[];
+ const members=departing?householdIds():null;
+ const step=departing?GameData.records(s).filter(n=>members.has(n.fid)&&kinCategory(s.p,n)==='의붓자녀'):[];
  u.active=false;u.endedYear=s.year;u.endedReason='divorce';
  if(departing&&u.kind==='배우자'){
   setAffinity(departing,s.p,affinity(departing,s.p)-gameSettings.title.divorceAffinityLoss);
   for(const n of step)if(!kinCategory(s.p,n)){
    n.villageAbsent=true;GameData.changeCharacterState(s,n,'family');
-   s.familyArchive.push(n);s.relatives=s.relatives.filter(q=>q.fid!==n.fid);
+   s.familyArchive.push(n);s.relatives=s.relatives.filter(q=>q.fid!==n.fid);s.kids=s.kids.filter(q=>q.fid!==n.fid);
   }
   departing.villageAbsent=true;GameData.changeCharacterState(s,departing,'family');
  }for(let q of s.ancestors||[])if(q.formerPartnerIds&&[a.fid,b.fid].includes(q.fid))q.formerPartnerIds=q.formerPartnerIds.filter(id=>id!==(q.fid===a.fid?b.fid:a.fid));return true}

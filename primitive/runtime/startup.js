@@ -56,7 +56,7 @@ if(selected){panel.classList.add('craftConfirm');let row=document.createElement(
 let footer=document.createElement('div');footer.className='craftFooter';gearButton(footer,selected?'재료 선택으로':'돌아가기',()=>selected?openCrafting(slot,materialId,null,null,pages):leaveEquipment());if(selected)gearButton(footer,'제작',()=>craftEquipment(recipe,entry.i.id,maker.id),!maker);panel.append(footer);restoreChoices('craft:'+slot)}
 function earlyExploreType(roll){const [gather,hunt,meeting]=gameSettings.exploration.earlyThresholds;return roll<=gather?'gather':roll<=hunt?'hunt':roll<=meeting?'meeting':pick(['animal','trade','market','chief','ruin','rescue','danger','rival'])}
 
-const BUILD=157;
+const BUILD=158;
 // Keep the game anchored to Safari's visible viewport after orientation changes.
 let viewportFrame=0,viewportTimers=[];
 function syncGameViewport(){viewportFrame=0;let v=window.visualViewport,root=document.documentElement;root.style.setProperty('--game-vh',Math.round(v?.height||window.innerHeight)+'px');root.style.setProperty('--game-vtop',Math.max(0,Math.round(v?.offsetTop||0))+'px')}
@@ -133,6 +133,7 @@ if(typeof MutationObserver!=='undefined'){choiceObserver=new MutationObserver(sc
 
 async function startGame(){let main=document.querySelector('main');if(main)main.inert=true;let loading=GameStore.load();await titleScreen(loading);$('save').textContent='저장 불러오는 중…';let result=await loading;if(!result.state&&!result.error)maskNewGame(true);s=result.state||fresh();s.statusCardState=null;gameReady=false;try{render();gameReady=true;if(!result.error){if(!result.state){await GameStore.save(s,BUILD);$('save').textContent='자동 저장 완료 · '+GameStore.status().mode;startRoulette()}else save()}}catch(e){gameReady=false;$('save').textContent='데이터 실행 오류 · 저장 중지: '+e.message}if(result.error){$('save').textContent=result.error;showSceneNotice(result.error)}if(main&&(result.state||result.error||!gameReady)){maskNewGame(false);main.inert=false}checkUpdate();requestAnimationFrame(function frame(t){if(gameReady&&!document.hidden&&t-lastFrame>=32){lastFrame=t;animTime=t/1000;advanceTravel(t);if(anim&&anim.kind==='move'&&t-anim.start>=anim.duration)anim=null;draw()}requestAnimationFrame(frame)})}
 async function restoreLocalBackup(slot='backup'){
+ if(qaSession)return;
  if(saveSlotBusy||cloudBusy||rouletteRunning)return;
  if(!confirm('현재 슬롯을 백업하고 이전 저장을 복구할까요?'))return;
  const main=document.querySelector('main');
@@ -169,7 +170,7 @@ async function downloadSave(state,name){
  const link=document.createElement('a');link.href=url;link.download=name+(bytes[0]===31?'.gz':'.json');link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function openSaveSlots(){
+function openSaveSlots(){if(qaSession){showSceneNotice('QA 중에는 세이브 관리가 차단됩니다.');return}
  const panel=gearModal('세이브 관리');
  panel.classList.add('saveSlotPanel');
  const {slots}=GameStore.slots();

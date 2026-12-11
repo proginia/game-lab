@@ -1,7 +1,7 @@
 // cloud.js
 let cloudBusy=false;
 async function cloud(write,manual=null){
- if(cloudBusy||saveSlotBusy)return;
+ if(qaSession){showSceneNotice('QA 중에는 원격 저장을 사용할 수 없습니다.');return}if(cloudBusy||saveSlotBusy)return;
  const token=$('ghToken').value.trim(), status=$('cloudStatus');
  if(!token){status.textContent='인증키를 입력하세요.';return}
  const slot=manual||{name:'현재 플레이'};
