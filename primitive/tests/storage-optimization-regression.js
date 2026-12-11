@@ -240,6 +240,24 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
   qaEnd();
   assert.equal(s,originalQA);
   assert.equal(localStorage.getItem(slot),normalSave);
+
+  s=fresh();normalizeWorld();s.p.age=25;s.chief=true;s.highChief=true;
+  s.food=100;s.wealth=100;
+  const loot={id:s.nextItem++,name:'QA 물품',rank:'무지개',history:[]};
+  s.items.push(loot);
+  const oldBuildings=JSON.stringify(s.buildings),oldEnemies=JSON.stringify(s.enemies);
+  const random160=Math.random,draws160=[0,.9999];
+  Math.random=()=>draws160.shift()??.5;
+  failTitleInheritance('대족장');Math.random=random160;
+  assert.equal(s.food,90);assert.equal(s.wealth,70);assert.ok(!s.chief&&!s.highChief);
+  assert.ok(s.items.includes(loot));assert.equal(JSON.stringify(s.buildings),oldBuildings);
+  assert.equal(JSON.stringify(s.enemies),oldEnemies);
+  assert.match(heirStats({fid:'regression',age:25,power:0,speech:5,cunning:4,beauty:3,luck:10}),/힘 0.*화술 5/);
+  assert.match(heirStats({fid:'regression-child',age:9,base:{power:8,speech:6,cunning:4,beauty:2},luck:10}),/힘 4.*화술 3/);
+  s.chief=true;s.buildings.push('작업장');
+  const workers160=[2,8,5].map(power=>{const n=npc();n.resident=true;n.job='food';n.power=power;return n});
+  assert.deepEqual(facilityCandidates('workshop').filter(row=>row.eligible).map(row=>row.n.power),[8,5,2]);
+  assert.ok(facilityRecommendations('workshop').has(workers160[1].fid));
  })()`);
  console.log('Schema 2 source protection, history references, item deletion and transfer, gzip, queued save and backup: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -43,7 +43,17 @@ function marry(n,concubine=false,asCaptive=false){if(!canMarry(n,concubine,asCap
  log(sentence,[s.p.fid,n.fid],undefined,true);return true}
 function canCaptiveConcubine(n){return canMarry(n,true,true)}
 function convertCaptiveConcubine(n){if(!canCaptiveConcubine(n)||!marry(n,true,true))return false;s.event={type:'home'};render();return true}
-function loseChief(){s.highChief=false;s.chief=false;let rival=npc();rival.chief=true;let rank=i=>(itemRankPriority[i.rank]||0),all=[...s.items.map(i=>({i,a:s.items}))];if(all.length){let max=Math.max(...all.map(o=>rank(o.i))),o=pick(all.filter(o=>rank(o.i)===max));GameData.transfer(s,o.i,o.a,rival.items);o.i.history.push(s.year+'년: '+rival.name+' 몰수');log(o.i.rank+' '+o.i.name+' 몰수당함')}let mother=s.relatives.slice().reverse().find(r=>r.relation==='모친'&&r.alive&&!r.taken);if(mother&&R(1,100)<=Math.min(gameSettings.chiefLoss.motherMaxPercent,(mother.beauty||0)*gameSettings.chiefLoss.motherPerBeauty)){mother.taken=true;mother.captor=rival.id;log(mother.name+' 강제 연행')}log('족장직 상실')}
+function failTitleInheritance(rank){
+ if(rank==='황제')s.emperor=false;
+ if(rank==='황제'||rank==='왕')s.king=false;
+ s.chief=false;s.highChief=false;s.titleLineageFid=null;
+ const range=gameSettings.titleLoss.resourcePercent;
+ const food=Math.floor(s.food*R(...range)/100),wealth=Math.floor(s.wealth*R(...range)/100);
+ s.food-=food;s.wealth-=wealth;
+ if(rank==='족장'||rank==='대족장'){const rival=npc();rival.chief=true}
+ log(rank+'직 세습 실패 · 현재 '+currentControlledRank()+' · 식량 -'+food+' · 재산 -'+wealth,[],undefined,true);
+}
+function loseChief(rank=s.event.inheritedRank||(s.highChief?'대족장':'족장')){failTitleInheritance(rank)}
 function rareIndex(){return s.items.findIndex(i=>i.rank!=='일반'&&i.rank!=='유물')}
 
 

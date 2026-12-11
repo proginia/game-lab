@@ -66,8 +66,26 @@ function jobCapacity(job){let b=facilityKindByJob[job];return b?buildingCount(b)
 function canAssign(n,job){return (job!=='guard'||genderEligible(n,'military'))&&facilityWorkers(job).filter(p=>p!==n).length<jobCapacity(job)}
 function canSwapJob(n,job){return ruleAllows('WORK-ASSIGN',n,job)}
 function assignFacilityJob(n,job,replaceId=null){if(!canSwapJob(n,job))return false;if(n.job===job)return true;let old=n.job||'food',workers=facilityWorkers(job),other=workers.find(p=>p.id===replaceId&&p!==n&&(s.chief||s.king||p.enslaved));if(!other&&!canAssign(n,job))other=workers.find(p=>p!==n&&(s.chief||s.king||p.enslaved));if(!other&&!canAssign(n,job))return false;if(!GameData.changeCharacterState(s,n,'job',job))return false;if(other){GameData.changeCharacterState(s,other,'job',old);record(other,'작업 교대 · '+(jobs().find(([j])=>j===old)?.[1]||old))}record(n,'작업 배치 · '+(jobs().find(([j])=>j===job)?.[1]||job));return true}
-function facilityRecommendations(job){let candidates=s.people.filter(n=>residentWorker(n)&&canSwapJob(n,job)&&n.job!==job);let score=n=>(n.enslaved?0:10000)+(job==='guard'?npcHealth(n)*100:0)+(!['guard','farm','livestock','warehouse','workshop'].includes(n.job)?100:0)+npcHealth(n);if(!candidates.length)return new Set();let best=Math.max(...candidates.map(score));return new Set(candidates.filter(n=>score(n)===best).map(n=>n.fid))}
-function openFacilityAssign(b,job,replaceId=null){let d=gearModal(b+' · 주민 배치'),workers=facilityWorkers(job),recommended=facilityRecommendations(job);let description=document.createElement('p');description.className='choiceEffect';description.textContent=facilityEffect(b);d.append(description);let info=document.createElement('p');info.textContent='현재 배치 '+workers.length+'/'+jobCapacity(job)+' · '+(workers.map(n=>n.name).join(', ')||'없음');d.append(info);if(workers.length>1){let label=document.createElement('p');label.textContent='교대할 기존 주민 선택 (미선택 시 빈자리 우선)';d.append(label);for(let w of workers)gearButton(d,(replaceId===w.id?'✓ ':'')+w.name,()=>openFacilityAssign(b,job,w.id))}for(let n of s.people.filter(n=>n.alive&&n.resident)){let btn=gearButton(d,residentIdentity(n)+' · '+residentJobLabel(n),()=>{if(assignFacilityJob(n,job,replaceId)){render();openFacilityAssign(b,job)}},!canSwapJob(n,job)||n.job===job);residentCard(btn,n,(recommended.has(n.fid)?'★ 추천 · ':'')+residentIdentity(n)+' · '+residentJobLabel(n));btn.style.cssText='width:100%;margin:5px 0'}if(!jobs().some(([j])=>j===job)){let t=document.createElement('p');t.textContent='시설 가동 조건을 먼저 충족해야 합니다.';d.append(t)}}
+function facilitySuitability(n,job){
+ const reliability=n.enslaved?1-gameSettings.economy.slaveFailurePercent/100:1;
+ if(job==='workshop')return ['일반','황금','무지개'].reduce((sum,rank)=>sum+craftingChance(n,rank),0);
+ if(job==='guard')return npcHealth(n)/Math.max(.01,1-npcGearEffect(n,'armor')/100);
+ return reliability;
+}
+function facilityCandidates(job){
+ return s.people.filter(residentWorker).map(n=>({n,eligible:canSwapJob(n,job)&&n.job!==job,score:facilitySuitability(n,job)}))
+  .sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.score-a.score||
+   (job==='guard'?combatPower(b.n)+npcGearEffect(b.n,'combat')-combatPower(a.n)-npcGearEffect(a.n,'combat'):0)||
+   (job==='workshop'?Number(!!facilityKindByJob[a.n.job])-Number(!!facilityKindByJob[b.n.job])||npcHealth(b.n)-npcHealth(a.n):0));
+}
+function facilityRecommendations(job,rows=facilityCandidates(job)){
+ const candidates=rows.filter(row=>row.eligible);
+ if(!candidates.length)return new Set();
+ const best=candidates[0].score;
+ if(!['guard','workshop'].includes(job)&&candidates.every(row=>row.score===best))return new Set();
+ return new Set(candidates.filter(row=>row.score===best).map(row=>row.n.fid));
+}
+function openFacilityAssign(b,job,replaceId=null){let d=gearModal(b+' · 주민 배치'),workers=facilityWorkers(job),rows=facilityCandidates(job),recommended=facilityRecommendations(job,rows);let description=document.createElement('p');description.className='choiceEffect';description.textContent=facilityEffect(b);d.append(description);let info=document.createElement('p');info.textContent='현재 배치 '+workers.length+'/'+jobCapacity(job)+' · '+(workers.map(n=>n.name).join(', ')||'없음');d.append(info);if(workers.length>1){let label=document.createElement('p');label.textContent='교대할 기존 주민 선택 (미선택 시 빈자리 우선)';d.append(label);for(let w of workers)gearButton(d,(replaceId===w.id?'✓ ':'')+w.name,()=>openFacilityAssign(b,job,w.id))}for(let {n} of rows){let btn=gearButton(d,residentIdentity(n)+' · '+residentJobLabel(n),()=>{if(assignFacilityJob(n,job,replaceId)){render();openFacilityAssign(b,job)}},!canSwapJob(n,job)||n.job===job);residentCard(btn,n,(recommended.has(n.fid)?'★ 추천 · ':'')+residentIdentity(n)+' · '+residentJobLabel(n));btn.style.cssText='width:100%;margin:5px 0'}if(!jobs().some(([j])=>j===job)){let t=document.createElement('p');t.textContent='시설 가동 조건을 먼저 충족해야 합니다.';d.append(t)}}
 let sceneFocus=null;
 function focusScene(x,y,kind=null){sceneFocus={x,y,type:s.event.type,kind};draw()}
 function clearSceneFocus(){sceneFocus=null}

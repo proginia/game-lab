@@ -32,7 +32,7 @@ const defaultGameSettings={
  warChance:{min:5,max:95},
  shortage:{damage:12},
  workerMaterials:{kinds:['돌','조개','광석'],ranks:['일반','일반','일반','황금','무지개']},
- chiefLoss:{motherPerBeauty:8,motherMaxPercent:85},
+ titleLoss:{resourcePercent:[10,30]},
  creation:{playerHp:100,npcHp:30,npcAge:[18,35],luck:[0,100],femaleByEvent:{raid:10,chief:10,rival:30,trade:40,rescue:60},femaleDefault:50},
  luck:{neutral:50,lowFactor:.5,neutralFactor:1,combatPoints:5,socialPoints:10,gatherPoints:15,otherPoints:5},
  aging:{olderAge:56,elderAge:80,damageAge:56,damage:[3,12],longLifeAge:100,fertileBirthCount:10,longLifeReduction:.5,youthReduction:.5,traitInheritancePercent:70,twinPercent:20,longevityFoodRate:.05,rejuvenationAfterAge:60,npcHeal:5},
