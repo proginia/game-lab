@@ -248,6 +248,7 @@ function openQA(){
    const act=(label,id,args,fn)=>run(label,()=>{const reason=ruleBlock(id,...args);if(reason)throw Error(id+' '+reason);fn()});
    for(const [label,mode] of [['청혼 · 정상','normal'],['청혼 · 성공 강제','success'],['청혼 · 실패 강제','failure']])act(label,'FAMILY-PROPOSAL',[a],()=>encounterProposal(a,false,mode));
    act('입양','FAMILY-ADOPT',[a],()=>adoptPerson(a));
+   if(b)run('노예 강탈 상황 설정',()=>{if(!enslavedRaidCapture(a,b))throw Error('거주 중인 노예와 습격자를 선택하세요.');if(!enemy(b))s.enemies.push(b.id)});
    act('복수','SOCIAL-REVENGE',[a],()=>startRevenge(a));
    act('복수 승리 결과','SOCIAL-REVENGE',[a],()=>{if(startRevenge(a))finish(()=>resolveRaidVictory(a,raidActor()))});
    run('공통 포로 메뉴 열기',()=>{if(!peopleActionContext()||!captureRaider(a))throw Error('생포 상황을 설정할 수 없습니다.')});

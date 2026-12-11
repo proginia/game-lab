@@ -215,10 +215,43 @@ function resolveRaidVictory(target,actor){
  }else if(R(1,100)<=gameSettings.raidAction.capturePercent)captureRaider(target);
  return true;
 }
+function enslavedRaidCapture(person,raider){
+ if(!person.enslaved||!residentWorker(person)||!raider?.fid||raider.id==null)return false;
+ const facility=GameData.syncFacilities(s).find(f=>f.workers.includes(person.fid));
+ person.raidCaptivity={raiderFid:raider.fid,job:person.job,facilityId:facility?.id};
+ GameData.changeCharacterState(s,person,'depart');
+ person.captor=raider.id;
+ GameData.syncFacilities(s);
+ log(josa(person.name,'이/가')+' '+raider.name+'에게 강탈당했다.',[s.p.fid,person.fid,raider.fid],undefined,true);
+ return true;
+}
+function rescueRaidSlaves(raider){
+ for(const person of s.people){
+  if(!GameData.characterAlive(person)||!person.enslaved||person.resident||person.abducted||person.captiveAt!=null||person.taken||person.captor==null||person.captor!==raider.id)continue;
+  const prior=person.raidCaptivity;
+  if(prior&&prior.raiderFid!==raider.fid)continue;
+  // The old raid-loss path stored only captor and the displaced slave's residency.
+  const captor=person.captor;
+  delete person.captor;
+  if(!GameData.changeCharacterState(s,person,'resident')){person.captor=captor;continue}
+  person.job='food';
+  if(prior?.job&&jobs().some(([job])=>job===prior.job)&&canAssign(person,prior.job)){
+   const facility=GameData.syncFacilities(s).find(f=>f.id===prior.facilityId&&facilityJobByKind[f.kind]===prior.job);
+   if(!facilityKindByJob[prior.job]||facility&&facility.workers.length<gameSettings.facilities.workersPerBuilding){
+    GameData.changeCharacterState(s,person,'job',prior.job);
+    if(facility)facility.workers.push(person.fid);
+   }
+  }
+  delete person.raidCaptivity;
+  log(josa(person.name,'이/가')+' 복수전 승리로 마을에 귀환했다.',[s.p.fid,person.fid,raider.fid],undefined,true);
+ }
+ GameData.syncFacilities(s);
+}
 function completeRevenge(target){
  if(!target||target.alive===false||target.revengeComplete)return false;
  const factions=new Set(['raider:'+target.fid,...Object.values(s.warFactions||{}).filter(group=>group.raiderFid===target.fid).map(group=>group.id)]);
  for(const faction of factions)rescueFamily(faction,target);
+ rescueRaidSlaves(target);
  target.revengeComplete=true;
  recoverEnemyItems(target,s.fatherLineage?.fid===target.fid);
  log(target.name+' 복수 성공',[s.p.fid,target.fid],undefined,true);

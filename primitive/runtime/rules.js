@@ -77,6 +77,7 @@ function captiveBondBlock(n,c,validatedFamily=false){
 function captiveDispositionBlock(n,disposition){
  if(!n||s.event?.type!=='captive'||s.event.id!==n.id||!GameData.characterAlive(n))return 'captive-target';
  if(disposition==='execute')return enemy(n)?null:'not-enemy';
+ if(disposition==='resident')return 'raider-cannot-settle';
  if(disposition==='settle')return GameData.canLiveInVillage(s,n)?null:'settlement-ineligible';
  return disposition==='release'?null:'unknown-disposition';
 }

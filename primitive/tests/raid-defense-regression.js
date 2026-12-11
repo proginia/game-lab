@@ -77,7 +77,7 @@ execute(`(()=>{
   assert.ok(s.items.includes(token));
   assert.ok(!spouse.abducted);
   assert.equal(s.event.type,'captive');
-  assert.deepEqual(captiveOptions(foe).map(([,id])=>id),['release','resident','slave','execute']);
+  assert.deepEqual(captiveOptions(foe).map(([,id])=>id),['release','slave','execute']);
   assert.ok(disposeCaptive(foe,'slave'));
   assert.ok(enemy(foe)&&foe.revengeComplete&&!canStartRevenge(foe));
   const fid=foe.fid;s=GameData.decode(JSON.stringify(GameData.snapshot(s,BUILD,false))).state;
@@ -86,8 +86,43 @@ execute(`(()=>{
  const ordinaryRaider=npc('raid','여');
  s.event={type:'raid',id:ordinaryRaider.id,location:'village'};
  assert.ok(resolveRaidVictory(ordinaryRaider,s.p));
- assert.deepEqual(captiveOptions(ordinaryRaider).map(([,id])=>id),['release','resident','slave']);
+ assert.deepEqual(captiveOptions(ordinaryRaider).map(([,id])=>id),['release','slave']);
  assert.ok(disposeCaptive(ordinaryRaider,'slave'));
+
+ {
+ s=fresh();normalizeWorld();s.chief=true;s.buildings.push('작업장','작업장');
+ const thief=npc('raid','남'),otherThief=npc('raid','남');
+ s.enemies.push(thief.id,otherThief.id);
+ const worker=job=>{const n=npc();n.resident=true;n.enslaved=true;n.job=job;return n};
+ const first=worker('workshop'),second=worker('workshop'),other=worker('food'),dead=worker('food');
+ const consumption=annualFoodConsumption();
+ assert.ok(enslavedRaidCapture(first,thief));
+ assert.ok(enslavedRaidCapture(second,thief));
+ assert.ok(enslavedRaidCapture(other,otherThief));
+ assert.ok(enslavedRaidCapture(dead,thief));kill(dead,'자연사');
+ assert.equal(annualFoodConsumption(),consumption-4*gameSettings.economy.personFood);
+ assert.equal(facilityWorkers('workshop').length,0);
+ const blocker=worker('workshop');
+ const legacy=worker('food');legacy.resident=false;legacy.captor=thief.id;
+ const ids=[first,second,other,dead,blocker,legacy,thief].map(n=>n.fid);
+ s=GameData.decode(JSON.stringify(GameData.snapshot(s,BUILD,false))).state;
+ const [a,b,c,d,occupant,old,enemyRaider]=ids.map(personByFid);
+ assert.ok(a.raidCaptivity&&a.raidCaptivity.raiderFid===enemyRaider.fid);
+ assert.ok(completeRevenge(enemyRaider));
+ assert.equal([a,b].filter(n=>n.job==='workshop').length,1);
+ assert.equal([a,b].filter(n=>n.job==='food').length,1);
+ assert.ok([a,b,old].every(n=>n.resident&&n.enslaved&&!n.captor));
+ assert.equal(old.job,'food');
+ assert.ok(!c.resident&&!d.resident);
+ assert.equal(occupant.job,'workshop');
+ assert.ok(!disposeCaptive(enemyRaider,'resident'));
+ assert.ok(disposeCaptive(enemyRaider,'release'));
+ assert.ok(a.resident&&b.resident&&old.resident);
+ const returned=s.history.filter(line=>line.includes('복수전 승리로 마을에 귀환')).length;
+ assert.equal(returned,3);
+ assert.equal(resultMessages.filter(line=>line.includes('복수전 승리로 마을에 귀환')).length,3);
+ assert.ok(!completeRevenge(enemyRaider));
+ }
  const ordinary=gameSettings.craft.ranks.일반;
  gameSettings.craft.ranks.일반=[20,2];
  assert.equal(craftingChance({power:5},'일반'),28);
