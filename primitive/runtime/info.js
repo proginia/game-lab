@@ -22,8 +22,8 @@ function proposalLabel(n){return n&&formerSpouse(s.p,n)?'재혼':s.king?'왕실 
 function proposalProbability(n,subject=s.p){let b=proposalBalance,beauty=subject.beauty??subject.base?.beauty??0;return b.base+beauty*b.beauty+s.fame*b.fame+s.p.speech*b.speech+affinity(n,s.p)/b.affection+(beauty-(n.beauty??n.base?.beauty??0))*b.difference}
 function submitProposal(n){n=marriageCandidate(n);if(!proposalAvailable(n))return false;closeModal();if(s.king&&!formerSpouse(s.p,n))return royalMarriage(n);encounterProposal(n);return true}
 function proposalButton(n,root){n=marriageCandidate(n);
- if(n&&peopleActionContext()&&canMarry(n,true)&&(s.familyUnions||[]).some(u=>u.kind==='첩'&&u.active===false&&familyPairKey(u.a,u.b)===familyPairKey(s.p.fid,n.fid))){
-  const button=document.createElement('button');button.textContent='다시 첩으로 들이기';
+ if(n&&peopleActionContext()&&canMarry(n,true)){
+  const button=document.createElement('button');button.textContent='첩 들이기';
   button.onclick=()=>{if(peopleActionContext()&&canMarry(n,true)){closeModal();finish(()=>marry(n,true),true)}};
   root.append(button);
  }

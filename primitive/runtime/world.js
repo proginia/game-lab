@@ -147,9 +147,10 @@ function submitRaidTribute(attacker){
 }
 function payRaidTribute(attacker){
  if(s.event.type!=='raid'||!attacker||s.event.id!==attacker.id)return false;
- const loss=Math.floor(Math.max(0,s.wealth)*R(...gameSettings.raidAction.tributePercent)/100);
- s.wealth=Math.max(0,s.wealth-loss);
- log('재산을 빼앗겼다. · 재산 -'+loss);
+ const resource=s.wealth>0?'wealth':'food',label=resource==='wealth'?'재산':'식량';
+ const loss=Math.floor(Math.max(0,s[resource])*R(...gameSettings.raidAction.tributePercent)/100);
+ s[resource]=Math.max(0,s[resource]-loss);
+ log(label+'을 빼앗겼다. · '+label+' -'+loss);
  abductRaidPartners(attacker);
  return true;
 }

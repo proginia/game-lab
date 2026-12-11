@@ -37,7 +37,7 @@ execute(`(()=>{
  const guard=npc();guard.sex='여';guard.age=30;guard.resident=true;guard.job='guard';
  s.partners=[];s.spouse=null;assert.equal(raidActor(),guard);
  guard.sex='남';assert.equal(raidActor(),null);assert.equal(raidProbability(attacker,0),0);
- s.wealth=0;assert.ok(payRaidTribute(attacker));assert.equal(s.wealth,0);
+ s.wealth=0;s.food=100;assert.ok(payRaidTribute(attacker));assert.equal(s.wealth,0);assert.equal(s.food,70);
  let invoked=false;chance(100,()=>{invoked=true},()=>{invoked=true},'맞서 싸운다',100,()=>!!raidActor())();assert.equal(invoked,false);
  const helper=npc();helper.sex='여';helper.age=29;helper.independent=true;
  s.fatherLineage={fid:helper.fid,independent:true,friendly:true};s.event.supportFid=helper.fid;
