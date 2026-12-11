@@ -78,14 +78,23 @@ function facilityCandidates(job){
    (job==='guard'?combatPower(b.n)+npcGearEffect(b.n,'combat')-combatPower(a.n)-npcGearEffect(a.n,'combat'):0)||
    (job==='workshop'?Number(!!facilityKindByJob[a.n.job])-Number(!!facilityKindByJob[b.n.job])||npcHealth(b.n)-npcHealth(a.n):0));
 }
-function facilityRecommendations(job,rows=facilityCandidates(job)){
+function facilityRecommendations(job,rows=facilityCandidates(job),replaceId=null){
  const candidates=rows.filter(row=>row.eligible);
  if(!candidates.length)return new Set();
  const best=candidates[0].score;
- if(!['guard','workshop'].includes(job)&&candidates.every(row=>row.score===best))return new Set();
+ const workers=facilityWorkers(job);
+ const replacing=replaceId!=null||workers.length>=jobCapacity(job);
+ if(replacing){
+  const replaceable=workers.filter(n=>(replaceId==null||n.id===replaceId)&&(s.chief||s.king||n.enslaved));
+  if(!replaceable.length)return new Set();
+  const baseline=Math.min(...replaceable.map(n=>facilitySuitability(n,job)));
+  if(best<=baseline)return new Set();
+ }else if(!['guard','workshop'].includes(job)&&candidates.every(row=>row.score===best)){
+  return new Set();
+ }
  return new Set(candidates.filter(row=>row.score===best).map(row=>row.n.fid));
 }
-function openFacilityAssign(b,job,replaceId=null){let d=gearModal(b+' · 주민 배치'),workers=facilityWorkers(job),rows=facilityCandidates(job),recommended=facilityRecommendations(job,rows);let description=document.createElement('p');description.className='choiceEffect';description.textContent=facilityEffect(b);d.append(description);let info=document.createElement('p');info.textContent='현재 배치 '+workers.length+'/'+jobCapacity(job)+' · '+(workers.map(n=>n.name).join(', ')||'없음');d.append(info);if(workers.length>1){let label=document.createElement('p');label.textContent='교대할 기존 주민 선택 (미선택 시 빈자리 우선)';d.append(label);for(let w of workers)gearButton(d,(replaceId===w.id?'✓ ':'')+w.name,()=>openFacilityAssign(b,job,w.id))}for(let {n} of rows){let btn=gearButton(d,residentIdentity(n)+' · '+residentJobLabel(n),()=>{if(assignFacilityJob(n,job,replaceId)){render();openFacilityAssign(b,job)}},!canSwapJob(n,job)||n.job===job);residentCard(btn,n,(recommended.has(n.fid)?'★ 추천 · ':'')+residentIdentity(n)+' · '+residentJobLabel(n));btn.style.cssText='width:100%;margin:5px 0'}if(!jobs().some(([j])=>j===job)){let t=document.createElement('p');t.textContent='시설 가동 조건을 먼저 충족해야 합니다.';d.append(t)}}
+function openFacilityAssign(b,job,replaceId=null){let d=gearModal(b+' · 주민 배치'),workers=facilityWorkers(job),rows=facilityCandidates(job),recommended=facilityRecommendations(job,rows,replaceId);let description=document.createElement('p');description.className='choiceEffect';description.textContent=facilityEffect(b);d.append(description);let info=document.createElement('p');info.textContent='현재 배치 '+workers.length+'/'+jobCapacity(job)+' · '+(workers.map(n=>n.name).join(', ')||'없음');d.append(info);if(workers.length>1){let label=document.createElement('p');label.textContent='교대할 기존 주민 선택 (미선택 시 빈자리 우선)';d.append(label);for(let w of workers)gearButton(d,(replaceId===w.id?'✓ ':'')+w.name,()=>openFacilityAssign(b,job,w.id))}for(let {n} of rows){let btn=gearButton(d,residentIdentity(n)+' · '+residentJobLabel(n),()=>{if(assignFacilityJob(n,job,replaceId)){render();openFacilityAssign(b,job)}},!canSwapJob(n,job)||n.job===job);residentCard(btn,n,(recommended.has(n.fid)?'★ 추천 · ':'')+residentIdentity(n)+' · '+residentJobLabel(n));btn.style.cssText='width:100%;margin:5px 0'}if(!jobs().some(([j])=>j===job)){let t=document.createElement('p');t.textContent='시설 가동 조건을 먼저 충족해야 합니다.';d.append(t)}}
 let sceneFocus=null;
 function focusScene(x,y,kind=null){sceneFocus={x,y,type:s.event.type,kind};draw()}
 function clearSceneFocus(){sceneFocus=null}

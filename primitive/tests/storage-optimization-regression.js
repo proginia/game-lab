@@ -258,6 +258,23 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
   const workers160=[2,8,5].map(power=>{const n=npc();n.resident=true;n.job='food';n.power=power;return n});
   assert.deepEqual(facilityCandidates('workshop').filter(row=>row.eligible).map(row=>row.n.power),[8,5,2]);
   assert.ok(facilityRecommendations('workshop').has(workers160[1].fid));
+  const [weakWorker, topWorker, midWorker]=workers160;
+  midWorker.job='workshop';
+  assert.ok(facilityRecommendations('workshop').has(topWorker.fid));
+  midWorker.job='food';topWorker.job='workshop';
+  assert.equal(facilityRecommendations('workshop').size,0);
+  midWorker.power=8;
+  assert.equal(facilityRecommendations('workshop').size,0);
+  midWorker.power=5;
+  s.buildings.push('작업장');
+  weakWorker.job='workshop';
+  assert.ok(facilityRecommendations('workshop').has(midWorker.fid));
+  assert.equal(facilityRecommendations('workshop',undefined,topWorker.id).size,0);
+  assert.ok(facilityRecommendations('workshop',undefined,weakWorker.id).has(midWorker.fid));
+  weakWorker.alive=false;
+  assert.ok(facilityRecommendations('workshop').has(midWorker.fid));
+  assert.ok(assignFacilityJob(midWorker,'workshop',topWorker.id));
+
  })()`);
  console.log('Schema 2 source protection, history references, item deletion and transfer, gzip, queued save and backup: PASS');
 })().catch(error=>{console.error(error);process.exitCode=1});
