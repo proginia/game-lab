@@ -9,11 +9,11 @@ function grow(p){p.base??=existingBase(p);for(const k of statKeys)if(!Number.isF
 function deathLocation(type=s.event.type){if(type==='raid'&&s.event.location==='exploration')return 'exploration';return ['gather','hunt','animal','meeting','trade','market','rescue','rival','chief','ruin','danger'].includes(type)?'exploration':'village'}
 function applyDeathInventoryLoss(location){if(s.p.hp>0||s.deathInventoryResolvedFid===s.p.fid)return;s.deathInventoryResolvedFid=s.p.fid;if(location!=='exploration')return;let count=s.items.length,lostIds=new Set(s.items.map(i=>i.id));s.items=[];s.equipment??={};for(let slot of gearSlots)s.equipment[slot]=null;if(lostIds.has(s.displaySkullId))s.displaySkullId=null;log('탐험 중 사망 · 소지품 및 장비 '+count+'개 전부 소실')}
 function restoreFatalRaidEquipment(snapshot,raider){if(s.p.hp>0||!raider||!snapshot?.length)return;for(let {slot,id} of snapshot){if(s.items.some(i=>i.id===id))continue;let index=(raider.items||[]).findIndex(i=>i.id===id);if(index<0)continue;let item=raider.items[index];GameData.transfer(s,item,raider.items,s.items);item.history??=[];item.history.push(s.year+'년: 마을 방어 중 사망 · 장비 회수 및 계승');s.equipment??={};s.equipment[slot]=id;log(item.name+' 회수 · 장비 계승')}}
-let ancestorQueryCache=null;
+let ancestorQueryCache=null,marriageQueryCache=null;
 function withAncestorQuery(fn){
  if(ancestorQueryCache)return fn();
  ancestorQueryCache=new Map();
- try{return fn()}finally{ancestorQueryCache=null}
+ try{return fn()}finally{ancestorQueryCache=null;marriageQueryCache=null}
 }
 function bloodAncestors(n){
  const fid=n?.fid;

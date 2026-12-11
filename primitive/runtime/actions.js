@@ -7,7 +7,17 @@ function kinshipDistances(person){let distances=new Map(),queue=[[person.fid,0]]
 function kinshipAllowed(a,b){let mode=doctrineValue('kinship')||'혈족혼 금지';if(a.fid&&a.fid===b.fid)return false;if(mode==='제한 없음')return true;let x=kinshipDistances(a),y=kinshipDistances(b);for(let [id,d] of x){if(!y.has(id))continue;let e=y.get(id);if(mode==='혈족혼 금지')return false;if(d===0||e===0)return false;if(mode==='사촌혼 허용'&&Math.min(d,e)<2)return false;if(mode==='방계 혈족혼 허용'&&d===1&&e===1)return false}return true}
 
 function actualMarriagePairs(){let map=new Map();function add(a,b,kind='배우자'){if(!a||!b||a===b)return;let key=familyPairKey(a,b),saved=(s.familyUnions||[]).find(u=>familyPairKey(u.a,u.b)===key);if(saved?.active===false)return;map.set(key,{a,b,kind:saved?.kind||kind})}for(let u of s.familyUnions||[])if(u.active===true)add(u.a,u.b,u.kind);for(let p of s.partners||[])if(partnerIsAlive(p))add(s.p.fid,p.fid,p.concubine?'첩':'배우자');for(let a of s.ancestors||[])for(let id of a.formerPartnerIds||(a.spouse?.fid?[a.spouse.fid]:[]))add(a.fid,id);let people=lifeGroups();return [...map.values()].filter(u=>{let a=people.get(u.a)?.[0],b=people.get(u.b)?.[0];return a&&b&&a.alive!==false&&b.alive!==false&&(a!==s.p||s.p.hp>0)&&(b!==s.p||s.p.hp>0)})}
-function marriagePairsFor(n){return actualMarriagePairs().filter(u=>u.a===n?.fid||u.b===n?.fid)}
+function marriagePairsFor(n){
+ if(!ancestorQueryCache)return actualMarriagePairs().filter(u=>u.a===n?.fid||u.b===n?.fid);
+ if(!marriageQueryCache){
+  marriageQueryCache=new Map();
+  for(const u of actualMarriagePairs())for(const id of [u.a,u.b]){
+   if(!marriageQueryCache.has(id))marriageQueryCache.set(id,[]);
+   marriageQueryCache.get(id).push(u);
+  }
+ }
+ return marriageQueryCache.get(n?.fid)||[];
+}
 function marriagePolicy(a,b,concubine=false){return ruleAllows('FAMILY-MARRIAGE',a,b,concubine)}
 function canMarry(n,concubine=false,asCaptive=false){return ruleAllows('FAMILY-PROPOSAL',n,concubine,asCaptive)}
 function divorceAllowed(a,b){return ruleAllows('FAMILY-DIVORCE',a,b)}
