@@ -3,7 +3,7 @@ function majorEvent(t){return /피랍|입양|탈환|부족 이탈|귀환|부족 
 function initLogs(){if(!Array.isArray(s.logs))s.logs=s.history.slice();GameData.trimLogs(s)}
 
 function primaryActionNotice(t){return /침입자에게 공격당했다|전쟁 (승리|패배)|결투 (승리|패배)|침입자를 물리쳤다|침입자와의 전투에서 패배|사냥 (성공|실패)|포획 (성공|실패)|제작 (성공|실패)|이주 거절|청혼|구혼|결혼 성공|결혼했다|결혼을 거절|이주 성공|복수 성공|처치|무사히 도망|탈출 (성공|실패)|교역 성공|족장 선출/.test(t)}
-function queueActionNotice(t){if(/작업 실패|생활 식량|식량 부족|노화 ·|탈출 확률| 물품 수집| 식량 \d+ 확보/.test(t))return;if(!primaryActionNotice(t)&&!/성공|실패|거절|승리|패배|획득|발견|사망|살해|강탈|약탈|몰수|도난|소실|빼앗|상실|생포|포로로 잡|원수로 등록|연행|결혼|혼인|편입|합류|이주$|독립|계승|출생|부상|해방|석방|채집|휴식|친해졌다|대화 실패|도움을 주었다|선물 증정|건설|먹었다|회춘|폐경|무사히|방어 전투 · 체력|대리 전투 · 체력|지원 전투 · 체력|용서/.test(t))return;resultMessages.push(t);scheduleResults()}
+function queueActionNotice(t){if(/작업 실패|생활 식량|식량 부족|노화 ·|탈출 확률| 물품 수집| 식량 \d+ 확보/.test(t))return;if(!primaryActionNotice(t)&&!/성공|실패|거절|승리|패배|획득|발견|사망|살해|강탈|약탈|몰수|도난|소실|빼앗|상실|생포|포로로 잡|원수로 등록|연행|결혼|혼인|편입|합류|이주$|독립|계승|출생|부상|해방|석방|채집|휴식|친해졌다|대화 실패|도움을 주었다|선물 증정|건설|먹었다|회춘|폐경|무사히|방어 전투 · 체력|대리 전투 · 체력|지원 전투 · 체력|용서|피랍|귀환|재혼/.test(t))return;resultMessages.push(t);scheduleResults()}
 function log(t,actors=[],historyText=t,personalEvent=false,logOnly=false){let eventId;initLogs();let line='['+s.year+'년 / '+s.gen+'대] '+t;s.logs.push(line);const c=GameData.context(s);c.logSequence=(c.logSequence||0)+1;GameData.trimLogs(s);if(!logOnly&&!GameData.routineHistory(t)&&(personalEvent||majorEvent(t)||chronicleEvent(t,s.p)))eventId=GameData.historyPush(s,historyText===t?line:'['+s.year+'년 / '+s.gen+'대] '+historyText,actors.length?actors:[s.p.fid]);s.notice=t;queueActionNotice(t);return eventId}
 function save(){if(!gameReady)return;let seq=++saveSequence;$('save').textContent='자동 저장 중…';GameStore.save(s,BUILD).then(()=>{if(seq===saveSequence)$('save').textContent='자동 저장 완료 · '+GameStore.status().mode}).catch(e=>{if(seq===saveSequence)$('save').textContent='저장 실패: '+e.message})}
 function syncFamilyGraves(){s.graves??=[];let known=new Map(),deadSnapshots=new Map(),family=new Set(),ancestors=new Set((s.ancestors||[]).map(n=>n.fid));for(let n of [...(s.familyArchive||[]),...(s.ancestors||[]),...(s.ancestors||[]).map(n=>n.spouse).filter(Boolean),...(s.relatives||[]),...(s.partners||[]),...(s.people||[]),...(s.kids||[]),{...s.p,alive:s.p.hp>0&&!s.dead}])if(n?.fid)known.set(n.fid,{...known.get(n.fid),...n});for(let n of [...(s.familyArchive||[]),...(s.relatives||[]),...(s.ancestors||[])])if(n?.fid&&n.alive===false)deadSnapshots.set(n.fid,n);function add(n){if(n?.fid)family.add(n.fid)}for(let n of s.familyArchive||[])add(n);for(let n of s.relatives||[])add(n);for(let n of s.partners||[])add(n);for(let n of s.kids||[])add(n);for(let n of s.ancestors||[]){add(n);add(n.spouse)}for(let u of s.familyUnions||[]){family.add(u.a);family.add(u.b)}add(s.p);if(s.p.hp<=0||s.dead)ancestors.add(s.p.fid);let recorded=new Map(s.graves.map(g=>[g.fid,g])),pending=[];for(let fid of family){let old=recorded.get(fid);if(old){if(ancestors.has(fid))old.ancestor=true;continue}let n=known.get(fid),dead=deadSnapshots.get(fid)||n;if(!dead||dead.alive!==false)continue;let age=Number.isFinite(dead.age)?dead.age:Number.isFinite(dead.born)?s.year-dead.born:n?.age??18;let deathYear=s.year;for(let line of [...(dead.history||[]),...(n?.history||[])]){let m=line.match(/^(\d+)년: .*?(?:사망|살해됨)/);if(m)deathYear=Math.min(deathYear,Number(m[1]))}pending.push({fid,name:n?.name||dead.name,age,ancestor:ancestors.has(fid),year:deathYear})}pending.sort((a,b)=>a.year-b.year);s.graves.push(...pending)}
@@ -82,9 +82,12 @@ function abductionChance(n){
  const {abductionBase,abductionPerBeauty}=gameSettings.military;
  return clamp(abductionBase+abductionPerBeauty*(n.beauty??n.base?.beauty??0),0,100);
 }
-function attemptFamilyAbduction(n,faction,label){
+function attemptFamilyAbduction(n,faction,label,captor=null){
  if(R(1,100)>abductionChance(n)||!GameData.changeCharacterState(s,n,'abduct',faction))return false;
- record(n,'피랍 · '+label);
+ n.abductionSince=s.year;
+ if(captor)n.abductionCaptorFid=captor.fid;
+ n.abductionRaider=faction.startsWith('raider:');
+ log(josa(n.name,'이/가')+' '+label+(n.abductionRaider?'(습격자)':'(적 부족)')+'에게 피랍됐다.',[s.p.fid,n.fid,captor?.fid].filter(Boolean),undefined,true);
  return true;
 }
 function abductFamily(event){
@@ -92,14 +95,14 @@ function abductFamily(event){
  s.warFactions??={};
  const group=s.warFactions[faction]??={id:faction,nation:event.nation,label:cultures.find(c=>c.id===event.nation)?.name||'적 부족 '+s.year};
  const partners=new Set(s.partners.map(n=>n.fid));
- for(const n of homeFamily())if(ruleAllows('WAR-ABDUCTION',n,partners))attemptFamilyAbduction(n,faction,group.label);
+ for(const n of homeFamily())if(ruleAllows('WAR-ABDUCTION',n,partners))attemptFamilyAbduction(n,faction,group.label,warEnemies().find(q=>q.sex==='남'&&GameData.characterAlive(q)));
 }
 function abductRaidPartners(attacker){
  if(s.event.type!=='raid'||s.event.location==='exploration'||s.p.sex!=='남'||!attacker?.fid)return;
  const faction='raider:'+attacker.fid,partners=new Set(s.partners.map(n=>n.fid));
  for(const n of homeFamily()){
   if(!partners.has(n.fid)||!ruleAllows('WAR-ABDUCTION',n,partners))continue;
-  if(attemptFamilyAbduction(n,faction,attacker.name)){
+  if(attemptFamilyAbduction(n,faction,attacker.name,attacker)){
    s.warFactions??={};
    s.warFactions[faction]??={id:faction,label:attacker.name,raiderFid:attacker.fid};
   }
@@ -119,12 +122,45 @@ function payRaidTribute(attacker){
  return true;
 }
 function abductedFamily(){return uniquePeople([...lifeGroups().values()].map(g=>g[0])).filter(n=>n.alive!==false&&n.abducted)}
+function advanceAbductedFamilies(){
+ const released=new Set();
+ for(const mother of abductedFamily()){
+  const faction=mother.abductionFaction;
+  const id=mother.abductionCaptorFid||s.warFactions?.[faction]?.raiderFid;
+  const captor=personByFid(id);
+  if(captor&&!GameData.characterAlive(captor)){
+   if(!released.has(faction)&&s.warFactions?.[faction]?.raiderFid===id){released.add(faction);rescueFamily(faction)}
+   continue;
+  }
+  if(mother.abductedBirth||mother===s.p||mother.sex!=='여'||!captor||captor.sex!=='남'||lifeAge(mother)<gameSettings.life.adultAge||lifeAge(captor)<gameSettings.life.adultAge||mother.lastCaptiveYear===s.year)continue;
+  mother.lastCaptiveYear=s.year;
+  mother.abductionSince??=s.year;
+  if(!mother.abductionBond&&R(1,100)<=gameSettings.captive.bondPercent){
+   mother.abductionBond=true;
+   rememberFamilyUnion(mother.fid,captor.fid,'납치혼 배우자',s.year);
+   log(josa(mother.name,'과/와')+' '+captor.name+'가 피랍 생활 중 혼인했다.',[mother.fid,captor.fid,s.p.fid],undefined,true);
+  }
+  if(mother.abductionBond&&ruleAllows('FAMILY-BIRTH',mother,captor,true)&&s.year-(mother.lastCaptiveBirth??mother.abductionSince)>=gameSettings.captiveTurn.birthInterval&&R(1,100)<=gameSettings.captive.birthPercent){
+   mother.lastCaptiveBirth=s.year;
+   for(const n of makeLifeChildren(mother,captor,false,'',true)){
+    n.abducted=true;n.abductionFaction=faction;n.abductionCaptorFid=id;n.abductedBirth=true;
+    s.familyArchive.push(n);
+   }
+  }
+ }
+}
 function rescueFamily(faction,revengeTarget=null){
  const group=s.warFactions?.[faction];
  if(revengeTarget&&group?.raiderFid&&group.raiderFid!==revengeTarget.fid)return;
- for(const n of abductedFamily().filter(n=>n.abductionFaction===faction&&(!revengeTarget||n.sex==='여'&&(householdIds().has(n.fid)||!!bloodRelation(s.p,n)||['배우자','첩','납치혼 배우자'].includes(marriageRelationship(s.p,n)))))){
+ for(const n of abductedFamily().filter(n=>n.abductionFaction===faction&&(!revengeTarget||n.abductedBirth||n.sex==='여'&&(householdIds().has(n.fid)||!!bloodRelation(s.p,n)||['배우자','첩','납치혼 배우자'].includes(marriageRelationship(s.p,n)))))){
   GameData.changeCharacterState(s,n,'rescue');
-  record(n,revengeTarget?'복수전에서 구출되어 귀환':'탈환 전쟁으로 귀환',[s.p.fid,n.fid]);
+  for(const u of s.familyUnions||[])if(n.abductionBond&&u.kind==='납치혼 배우자'&&[u.a,u.b].includes(n.fid)&&[u.a,u.b].includes(n.abductionCaptorFid||group?.raiderFid)){u.active=false;u.endedReason='release';u.endedYear=s.year}
+  for(const key of ['abductionBond','abductionSince','abductionRaider','abductionCaptorFid','lastCaptiveYear','lastCaptiveBirth'])delete n[key];
+  if(n.abductedBirth){
+   delete n.abductedBirth;delete n.villageAbsent;
+   if(!s.relatives.some(q=>q.fid===n.fid))s.relatives.push(n);
+  }
+  log(josa(n.name,'이/가')+' 피랍 생활에서 벗어나 귀환했다.',[s.p.fid,n.fid],undefined,true);
  }
 }
 function completeRevenge(target,actor){

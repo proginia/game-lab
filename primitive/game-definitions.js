@@ -68,7 +68,7 @@ const defaultGameSettings={
   deathAgeBands:[56,66,80,100,110,120],deathRates:[[0,2,10,25,50,75,95],[0,0,2,5,10,25,50],[0,0,0,1,3,10,25]],lateDeathAge:130,maxMortalAge:200,lateDeathPercent:99},
  stats:{minimum:1,fallback:5,inherit:{high:9,tieDrop:10,tieRise:30,maxDrop:8,highDrop:15,dropCap:70,dropBase:30,step:5,lowerRise:5,higherDrop:5,riseCap:75,riseBase:30,highBoost:10,fertileBoost:10},weights:[2,4,8,14,23,23,17,7,1.9,.1]},
  captive:{escapeBase:15,cunningFactor:5,powerFactor:2,escapeMin:5,escapeMax:85,bondPercent:15,birthPercent:15,bondEscapeBonus:5,birthEscapeBonus:10},
- title:{chiefInheritance:{descendant:[15,65],sibling:[10,50],halfSibling:[8,40],nephew:[5,35],collateral:[3,25],inLaw:[0,0]}},
+ title:{divorceAffinityLoss:30,lineageFactor:{legitimate:1,concubine:.85,captive:.7},divorceAffinityLoss:30,lineageFactor:{legitimate:1,concubine:.85,captive:.7},chiefInheritance:{descendant:[15,65],concubine:[12,55],captive:[9,45],adopted:[8,40],stepLegitimate:[6,30],stepConcubine:[5,25],stepCaptive:[4,20],stepSibling:[2,15],concubine:[12,55],captive:[9,45],adopted:[8,40],stepLegitimate:[6,30],stepConcubine:[5,25],stepCaptive:[4,20],stepSibling:[2,15],sibling:[10,50],halfSibling:[8,40],nephew:[5,35],collateral:[3,25],inLaw:[0,0]}},
  relation:{departureRollMax:200,departureBase:100,familyDeparturePercent:50},
  military:{raid:{spouseBeautyFactor:1,base:7,grudge:3,wealth:.7,item:7,chief:10,min:7,max:75,recoveryDelay:1,recoverySpan:4},abductionBase:30,abductionPerBeauty:7,raidDogBonus:5,raidWinDamage:[10,30],raidLossBase:10,raidLossPerPower:4,raidLossExtra:[0,4]},
  economy:{initialFood:12,initialWealth:3,personFood:1,dogFood:1,farmMultiplier:3,buildCost:4,workFood:[1,3],materialWealth:[1,2],materialWealthPercent:20,slaveFailurePercent:25},

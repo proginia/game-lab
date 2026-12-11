@@ -110,6 +110,7 @@ ctx.fixture=fs.readFileSync(path.join(root,'tests/benchmark-fixtures/year-500.js
   const spouse154=npc('meeting',s.p.sex==='남'?'여':'남');
   assert.ok(marry(spouse154));
   spouse154.history.push(s.year+'년: '+s.p.name+(s.p.name.endsWith('아')?'와':'과')+' 결혼','확정되지 않은 기록');
+  s.history[s.history.length-1]='['+s.year+'년 / '+s.gen+'대] '+s.p.name+' · '+spouse154.name+'와 결혼했다.';
   const old154=GameData.snapshot(s,153,false);
   const converted154=GameData.decode(JSON.stringify(old154));
   assert.ok(converted154.migrated);

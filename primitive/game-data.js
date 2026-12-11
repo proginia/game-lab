@@ -290,6 +290,11 @@ const GameData=(()=>{
  }
  function compact(s){
   retainLegacyDeaths(s);
+  for(const n of context(s).entities.values()){
+   if(n.birthStatus)continue;
+   if(n.captiveBirth)n.birthStatus='captive';
+   else if(n.legitimate===true&&!n.adoptiveParent)n.birthStatus='legitimate';
+  }
   mergeLegacyMarriageHistory(s);
   trimLogs(s);
   for(let i=s.history.length-1;i>=0;i--)if(routineHistory(eventText(s.history[i])))historyRemove(s,i);
@@ -321,7 +326,7 @@ const GameData=(()=>{
   for(let [id,i] of Object.entries(table))if(i.owner!=null&&!usedItems.has(id))throw Error('소유 아이템 참조 누락: '+id);
   let villages=(e.state.abandonedVillages||[]).map(v=>({...v,items:(e.villageWarehouseIds?.[v.id]||[]).map(item)}));if(Object.keys(e.villageWarehouseIds||{}).some(id=>!villages.some(v=>v.id===id)))throw Error('이전 마을 참조 누락');let s={...e.state,abandonedVillages:villages,p:get(refs.playerId),spouse:refs.spouseId?get(refs.spouseId):null,items:(e.inventoryIds||[]).map(item),warehouse:(e.warehouseIds||[]).map(item),buildings:e.facilities.map(f=>f.kind)};
   for(let k of roles)s[k]=(refs[k+'Ids']||[]).map(get);
-  basic(s);attach(s,{saveId:e.saveId,revision:e.revision,createdAt:e.createdAt,savedAt:e.savedAt},{conflicts:e.conflicts||[],facilities:e.facilities,eventIds:e.historyIds,extraCharacters:Object.values(entities),itemRecords:Object.entries(rawItems).filter(([id])=>usedItems.has(id)).map(([,i])=>i)});for(const id of Object.keys(rawItems))if(!usedItems.has(id)){s.nextItem=Math.max(s.nextItem||1,Number(id)+1||1);clearItemReferences(s,id)}const migrated=e.schemaVersion!==SCHEMA||Number(e.gameVersion)<154;if(migrated)compact(s);return {state:s,migrated}
+  basic(s);attach(s,{saveId:e.saveId,revision:e.revision,createdAt:e.createdAt,savedAt:e.savedAt},{conflicts:e.conflicts||[],facilities:e.facilities,eventIds:e.historyIds,extraCharacters:Object.values(entities),itemRecords:Object.entries(rawItems).filter(([id])=>usedItems.has(id)).map(([,i])=>i)});for(const id of Object.keys(rawItems))if(!usedItems.has(id)){s.nextItem=Math.max(s.nextItem||1,Number(id)+1||1);clearItemReferences(s,id)}const migrated=e.schemaVersion!==SCHEMA||Number(e.gameVersion)<157;if(migrated)compact(s);return {state:s,migrated}
  }
  function inspect(s){let c=context(s),errors=[],seen=new Map(),artifacts=new Map(),add=(type,id,detail)=>errors.push({type,id,detail});for(let k of roles){let used=new Set();for(let n of s[k]){if(used.has(n.fid))add('duplicate-role',n.fid,k);used.add(n.fid);if(c.entities.get(n.fid)!==n)add('noncanonical-character',n.fid,k)}}if(!s.p||c.entities.get(s.p.fid)!==s.p)add('player',s.p?.fid,'현재 플레이어 참조');for(let [id,n] of c.entities){for(let key of ['father','mother','adoptiveParent','killerFid'])if(n[key]&&(!c.entities.has(n[key])||n[key]===id))add('character-reference',id,key+': '+n[key]);if(n.alive===false&&n.resident)add('dead-worker',id,n.job);if((n.alive!==false)!==c.active.has(id))add('active-character-mismatch',id,'활성 상태');if(n.resident&&n.job&&['guard','warehouse','farm','livestock','workshop'].includes(n.job)&&!s.buildings.includes(({guard:'경비초소',warehouse:'창고',farm:'밭',livestock:'가축우리',workshop:'작업장'})[n.job]))add('facility-reference',id,n.job)}
   let periods=new Set();for(let p of s.controlledPeriods||[]){if(!c.entities.has(p.fid))add('controlled-period-reference',p.fid,p.generation);if(periods.has(p.generation))add('duplicate-controlled-period',p.fid,p.generation);periods.add(p.generation)}

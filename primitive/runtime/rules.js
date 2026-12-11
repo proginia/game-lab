@@ -56,17 +56,17 @@ function matchBlock(child,n){
  if(n.enslaved||n.captor||enemy(n)||isKnownCaptor(n))return 'restricted-target';
  return marriageBlock(child,n);
 }
-function birthBlock(a,b){
- if(!a||!b||a.abducted||b.abducted||a.sex===b.sex||lifeAge(a)<gameSettings.life.adultAge||lifeAge(b)<gameSettings.life.adultAge||
+function birthBlock(a,b,captive=false){
+ if(!a||!b||!captive&&(a.abducted||b.abducted)||a.sex===b.sex||lifeAge(a)<gameSettings.life.adultAge||lifeAge(b)<gameSettings.life.adultAge||
     a.alive===false||b.alive===false||a===s.p&&a.hp<=0||b===s.p&&b.hp<=0)return 'birth-party';
  const mother=a.sex==='여'?a:b;
  return mother.menopause&&!mother.traits?.everYoung?'menopause':null;
 }
 function adoptionBlock(n){
  if(!s.chief||s.dead||s.p.hp<=0)return 'adoption-authority';
- if(!n||!n.resident||n.alive===false||n.enslaved||n.captor||enemy(n)||n.fid===s.p.fid||!(lifeAge(n)<s.p.age))return 'adoption-target';
+ if(!n||(!n.resident&&kinCategory(s.p,n)!=='의붓자녀')||n.alive===false||n.enslaved||n.captor||enemy(n)||n.fid===s.p.fid||!(lifeAge(n)<s.p.age))return 'adoption-target';
  const roles=[s.kids,s.partners,s.relatives,s.ancestors,s.familyArchive];
- return roles.some(role=>role.some(q=>q.fid===n.fid))?'adoption-existing-family':null;
+ return kinCategory(s.p,n)!=='의붓자녀'&&roles.some(role=>role.some(q=>q.fid===n.fid))?'adoption-existing-family':null;
 }
 function captiveBondBlock(n,c,validatedFamily=false){
  if(!validatedFamily&&(!n||!n.alive||n.sex===s.p.sex||!(n.age>=gameSettings.life.adultAge)||!(s.p.age>=gameSettings.life.adultAge)))return 'captive-family-party';
