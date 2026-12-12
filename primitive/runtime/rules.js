@@ -107,7 +107,9 @@ function workBlock(n,job){
  return workers.length<jobCapacity(job)||workers.some(p=>s.chief||s.king||p.enslaved)?null:'job-full';
 }
 function heirBlock(candidate){
- return !candidate?'heir-missing':candidate.pending?'heir-pending':null;
+ if(!candidate)return 'heir-missing';
+ if(!eligibleHeirIdentity(candidate.n))return 'heir-ineligible';
+ return candidate.pending?'heir-pending':null;
 }
 function genderBlock(person,role='ruler'){
  const mode=doctrineValue('gender');

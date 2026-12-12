@@ -3,10 +3,29 @@ function button(label,fn,disabled=false){let b=document.createElement('button');
 function opt(label,p,yes,no,disabled=false,eligible=null){button(label+' · '+luckChance(p,label)+'%',chance(p,yes,no,label,null,eligible),disabled)}
 function action(label,fn,disabled=false){button(label,()=>finish(fn),disabled)}
 function set(t,d){$('heading').textContent=t;$('desc').textContent=d}
-function kinshipDistances(person){let distances=new Map(),queue=[[person.fid,0]];for(let i=0;i<queue.length;i++){let [id,d]=queue[i];if(!id||distances.has(id))continue;distances.set(id,d);let q=GameData.byId(s,id)|| (person.fid===id?person:null);if(q)queue.push([q.father,d+1],[q.mother,d+1])}return distances}
+function kinshipDistances(person){if(ancestorQueryCache&&personByFid(person.fid))return bloodAncestors(person);let distances=new Map(),queue=[[person.fid,0]];for(let i=0;i<queue.length;i++){let [id,d]=queue[i];if(!id||distances.has(id))continue;distances.set(id,d);let q=GameData.byId(s,id)|| (person.fid===id?person:null);if(q)queue.push([q.father,d+1],[q.mother,d+1])}return distances}
 function kinshipAllowed(a,b){let mode=doctrineValue('kinship')||'혈족혼 금지';if(a.fid&&a.fid===b.fid)return false;if(mode==='제한 없음')return true;let x=kinshipDistances(a),y=kinshipDistances(b);for(let [id,d] of x){if(!y.has(id))continue;let e=y.get(id);if(mode==='혈족혼 금지')return false;if(d===0||e===0)return false;if(mode==='사촌혼 허용'&&Math.min(d,e)<2)return false;if(mode==='방계 혈족혼 허용'&&d===1&&e===1)return false}return true}
 
-function actualMarriagePairs(){let map=new Map();function add(a,b,kind='배우자'){if(!a||!b||a===b)return;let key=familyPairKey(a,b),saved=(s.familyUnions||[]).find(u=>familyPairKey(u.a,u.b)===key);if(saved?.active===false)return;map.set(key,{a,b,kind:saved?.kind||kind})}for(let u of s.familyUnions||[])if(u.active===true)add(u.a,u.b,u.kind);for(let p of s.partners||[])if(partnerIsAlive(p))add(s.p.fid,p.fid,p.concubine?'첩':'배우자');for(let a of s.ancestors||[])for(let id of a.formerPartnerIds||(a.spouse?.fid?[a.spouse.fid]:[]))add(a.fid,id);let people=lifeGroups();return [...map.values()].filter(u=>{let a=people.get(u.a)?.[0],b=people.get(u.b)?.[0];return a&&b&&a.alive!==false&&b.alive!==false&&(a!==s.p||s.p.hp>0)&&(b!==s.p||s.p.hp>0)})}
+function actualMarriagePairs(){
+ const pairs=new Map();
+ function add(a,b,kind='배우자'){
+  if(!a||!b||a===b)return;
+  const key=familyPairKey(a,b);
+  // Retain the saved pair-key semantics for legacy FIDs that contain the delimiter.
+  const legacyKey=String(a).includes('|')||String(b).includes('|');
+  const saved=legacyKey?(s.familyUnions||[]).find(u=>familyPairKey(u.a,u.b)===key):savedUnionBetween(a,b);
+  if(saved?.active===false)return;
+  pairs.set(key,{a,b,kind:saved?.kind||kind});
+ }
+ for(const u of s.familyUnions||[])if(u.active===true)add(u.a,u.b,u.kind);
+ for(const p of s.partners||[])if(partnerIsAlive(p))add(s.p.fid,p.fid,p.concubine?'첩':'배우자');
+ for(const a of s.ancestors||[])for(const id of a.formerPartnerIds||(a.spouse?.fid?[a.spouse.fid]:[]))add(a.fid,id);
+ const people=lifeGroups();
+ return [...pairs.values()].filter(u=>{
+  const a=people.get(u.a)?.[0],b=people.get(u.b)?.[0];
+  return a&&b&&a.alive!==false&&b.alive!==false&&(a!==s.p||s.p.hp>0)&&(b!==s.p||s.p.hp>0);
+ });
+}
 function marriagePairsFor(n){
  if(!ancestorQueryCache)return actualMarriagePairs().filter(u=>u.a===n?.fid||u.b===n?.fid);
  if(!marriageQueryCache){

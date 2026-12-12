@@ -39,11 +39,11 @@ const metrics=execute(`(()=>{
  const worker=npc();worker.resident=true;worker.job='food';s.chief=true;draws=0;
  assert.ok(canSwapJob(worker,'items'));worker.independent=true;
  assert.equal(ruleBlock('WORK-ASSIGN',worker,'items'),'worker-ineligible');worker.independent=false;
- assert.equal(ruleBlock('SUCCESSION-HEIR',{pending:true}),'heir-pending');
+ assert.equal(ruleBlock('SUCCESSION-HEIR',{n,pending:true}),'heir-pending');
  assert.equal(draws,0);
  Math.random=random;
  const stats={};
- for(const [name,fn] of Object.entries({proposal:()=>canMarry(n),captive:()=>ruleAllows('SOCIAL-CAPTIVE',n,'settle'),family:()=>canBirthPair(s.p,n),heir:()=>ruleAllows('SUCCESSION-HEIR',{pending:false}),work:()=>canSwapJob(worker,'food')})){
+ for(const [name,fn] of Object.entries({proposal:()=>canMarry(n),captive:()=>ruleAllows('SOCIAL-CAPTIVE',n,'settle'),family:()=>canBirthPair(s.p,n),heir:()=>ruleAllows('SUCCESSION-HEIR',{n,pending:false}),work:()=>canSwapJob(worker,'food')})){
   const values=[];
   for(let i=0;i<35;i++){const start=performance.now();for(let j=0;j<100;j++)fn();if(i>=5)values.push((performance.now()-start)/100)}
   values.sort((a,b)=>a-b);stats[name]={median:(values[14]+values[15])/2,mean:values.reduce((a,b)=>a+b,0)/30,max:values[29]};

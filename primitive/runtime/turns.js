@@ -3,7 +3,33 @@ function tick(location=deathLocation()){s.year++;if(s.highChief&&R(1,100)<=gameS
 function captorPersonId(n){if(!n)return null;return n.npcId??n.id??(typeof n.fid==='string'&&/^n\d+$/.test(n.fid)?Number(n.fid.slice(1)):null)}
 function captorArchiveMatch(n){let id=captorPersonId(n);return (s.familyArchive||[]).find(q=>q.forcedMarriage&&((n?.fid&&q.fid===n.fid)||(id!=null&&captorPersonId(q)===id)))||null}
 function isKnownCaptor(n){let id=captorPersonId(n);return id!=null&&(s.playerCaptivity?.id===id||(s.captivityHistory||[]).some(q=>q.captorId===id)||!!captorArchiveMatch(n))}
-function marriageRelationship(a,b){if(!a?.fid||!b?.fid||a.fid===b.fid)return '';let u=(s.familyUnions||[]).find(q=>(q.a===a.fid&&q.b===b.fid)||(q.b===a.fid&&q.a===b.fid));if(u)return u.active===false?'이전 배우자':(u.kind==='납치혼 배우자'?'납치혼 배우자':u.kind==='첩'?'첩':'배우자');let p=a.fid===s.p.fid?s.partners.find(q=>q.fid===b.fid):b.fid===s.p.fid?s.partners.find(q=>q.fid===a.fid):null;return p?(p.concubine?'첩':'배우자'):''}
+function savedUnionIndex(){
+ if(!savedUnionQuery){
+  const byPair=new Map(),byPerson=new Map();
+  for(const u of s.familyUnions||[]){
+   for(const [a,b] of [[u.a,u.b],[u.b,u.a]]){
+    if(!byPair.has(a))byPair.set(a,new Map());
+    if(!byPair.get(a).has(b))byPair.get(a).set(b,u);
+   }
+   for(const fid of new Set([u.a,u.b])){
+    if(!byPerson.has(fid))byPerson.set(fid,[]);
+    byPerson.get(fid).push(u);
+   }
+  }
+  savedUnionQuery={byPair,byPerson};
+ }
+ return savedUnionQuery;
+}
+function savedUnionRows(fids){
+ if(!ancestorQueryCache)return s.familyUnions||[];
+ const {byPerson}=savedUnionIndex();
+ return new Set([...fids].flatMap(fid=>byPerson.get(fid)||[]));
+}
+function savedUnionBetween(a,b){
+ if(ancestorQueryCache)return savedUnionIndex().byPair.get(a)?.get(b);
+ return (s.familyUnions||[]).find(u=>(u.a===a&&u.b===b)||(u.b===a&&u.a===b));
+}
+function marriageRelationship(a,b){if(!a?.fid||!b?.fid||a.fid===b.fid)return '';let u=savedUnionBetween(a.fid,b.fid);if(u)return u.active===false?'이전 배우자':(u.kind==='납치혼 배우자'?'납치혼 배우자':u.kind==='첩'?'첩':'배우자');let p=a.fid===s.p.fid?s.partners.find(q=>q.fid===b.fid):b.fid===s.p.fid?s.partners.find(q=>q.fid===a.fid):null;return p?(p.concubine?'첩':'배우자'):''}
 function relationshipEntriesFor(n){let map=new Map();for(let u of [...(s.familyUnions||[]),...marriagePairsFor(n)])if(u.a===n.fid||u.b===n.fid)map.set(familyPairKey(u.a,u.b),u);return [...map.values()]}
 function captorRelationLabel(n){let label=marriageRelationship(s.p,n);if(label==='납치혼 배우자'||label==='이전 배우자')return label;return isKnownCaptor(n)&&!label?'습격자':''}
 function syncCaptiveUnion(entry,n,active=false){if(!entry?.married||!n?.fid||!entry.playerFid)return;let a=personByFid(entry.playerFid);if(!a)return;let u=(s.familyUnions||[]).find(q=>(q.a===a.fid&&q.b===n.fid)||(q.b===a.fid&&q.a===n.fid));let year=entry.marriedYear??(n.history||[]).map(l=>l.match(/^(\d+)년: (.+)(?:과|와) 혼인 관계 성립/)).find(m=>m&&m[2]===a.name)?.[1];year=year==null?null:Number(year);if(u){u.kind='납치혼 배우자';u.formedYear??=year;if(active&&u.active===false&&(u.endedReason==='escape'||!u.endedReason&&entry.lastEscape!=null&&u.endedYear===entry.lastEscape)){u.active=true;delete u.endedYear;delete u.endedReason}return}if(active||entry.escaped||entry.endReason==='captorDeath'||a.alive===false){s.familyUnions??=[];s.familyUnions.push({id:GameData.relationId(a.fid,n.fid),a:a.fid,b:n.fid,kind:'납치혼 배우자',active:entry.endReason==='captorDeath'?false:!!active||!entry.escaped,formedYear:year,...(entry.endReason==='captorDeath'?{endedYear:entry.endedYear??null,endedReason:'death'}:entry.escaped?{endedYear:entry.lastEscape??null,endedReason:'escape'}:{})})}}

@@ -9,11 +9,12 @@ function grow(p){p.base??=existingBase(p);for(const k of statKeys)if(!Number.isF
 function deathLocation(type=s.event.type){if(type==='raid'&&s.event.location==='exploration')return 'exploration';return ['gather','hunt','animal','meeting','trade','market','rescue','rival','chief','ruin','danger'].includes(type)?'exploration':'village'}
 function applyDeathInventoryLoss(location){if(s.p.hp>0||s.deathInventoryResolvedFid===s.p.fid)return;s.deathInventoryResolvedFid=s.p.fid;if(location!=='exploration')return;let count=s.items.length,lostIds=new Set(s.items.map(i=>i.id));s.items=[];s.equipment??={};for(let slot of gearSlots)s.equipment[slot]=null;if(lostIds.has(s.displaySkullId))s.displaySkullId=null;log('탐험 중 사망 · 소지품 및 장비 '+count+'개 전부 소실')}
 function restoreFatalRaidEquipment(snapshot,raider){if(s.p.hp>0||!raider||!snapshot?.length)return;for(let {slot,id} of snapshot){if(s.items.some(i=>i.id===id))continue;let index=(raider.items||[]).findIndex(i=>i.id===id);if(index<0)continue;let item=raider.items[index];GameData.transfer(s,item,raider.items,s.items);item.history??=[];item.history.push(s.year+'년: 마을 방어 중 사망 · 장비 회수 및 계승');s.equipment??={};s.equipment[slot]=id;log(item.name+' 회수 · 장비 계승')}}
-let ancestorQueryCache=null,marriageQueryCache=null;
+let ancestorQueryCache=null,marriageQueryCache=null, savedUnionQuery=null, bloodQuery=null, formerPartnerQuery=null, killerHistoryQuery=null;
+// These indexes live only for one synchronous relationship query or view build.
 function withAncestorQuery(fn){
  if(ancestorQueryCache)return fn();
- ancestorQueryCache=new Map();
- try{return fn()}finally{ancestorQueryCache=null;marriageQueryCache=null}
+ ancestorQueryCache=new Map();bloodQuery=new Map();
+ try{return fn()}finally{ancestorQueryCache=null;marriageQueryCache=null;savedUnionQuery=null;bloodQuery=null;formerPartnerQuery=null;killerHistoryQuery=null}
 }
 function bloodAncestors(n){
  const fid=n?.fid;
@@ -22,9 +23,22 @@ function bloodAncestors(n){
  return ancestorQueryCache.get(fid);
 }
 function computeBloodAncestors(n){let result=new Map(),queue=[[n?.fid,0]];for(let i=0;i<queue.length;i++){let [id,d]=queue[i];if(!id||result.has(id))continue;result.set(id,d);let p=personByFid(id);if(p)queue.push([p.father,d+1],[p.mother,d+1])}return result}
-function bloodRelation(a,b){if(!a||!b||a.fid===b.fid)return null;let aa=bloodAncestors(a),bb=bloodAncestors(b);if(aa.has(b.fid))return '직계 조상';if(bb.has(a.fid))return bb.get(a.fid)===1?'자녀':bb.get(a.fid)===2?'손자녀':'직계 후손';if([a.father,a.mother].some(id=>id&&[b.father,b.mother].includes(id)))return a.father&&a.mother&&a.father===b.father&&a.mother===b.mother?'친형제자매':'이복형제자매';let x,y,best=Infinity;for(const [id,d] of aa){const other=bb.get(id);if(other!==undefined&&d+other<best){x=d;y=other;best=d+other}}if(best===Infinity)return null;return x===1&&y===2?'조카':x===2&&y===1?'삼촌·고모·이모·외삼촌':x===2&&y===2?'사촌':'방계 혈족'}
+function bloodRelation(a,b){
+ if(!a?.fid||!b?.fid||!bloodQuery)return computeBloodRelation(a,b);
+ let targets=bloodQuery.get(a.fid);
+ if(!targets)bloodQuery.set(a.fid,targets=new Map());
+ if(!targets.has(b.fid))targets.set(b.fid,computeBloodRelation(a,b));
+ return targets.get(b.fid);
+}
+function computeBloodRelation(a,b){if(!a||!b||a.fid===b.fid)return null;let aa=bloodAncestors(a),bb=bloodAncestors(b);if(aa.has(b.fid))return '직계 조상';if(bb.has(a.fid))return bb.get(a.fid)===1?'자녀':bb.get(a.fid)===2?'손자녀':'직계 후손';if([a.father,a.mother].some(id=>id&&[b.father,b.mother].includes(id)))return a.father&&a.mother&&a.father===b.father&&a.mother===b.mother?'친형제자매':'이복형제자매';let x,y,best=Infinity;for(const [id,d] of aa){const other=bb.get(id);if(other!==undefined&&d+other<best){x=d;y=other;best=d+other}}if(best===Infinity)return null;return x===1&&y===2?'조카':x===2&&y===1?'삼촌·고모·이모·외삼촌':x===2&&y===2?'사촌':'방계 혈족'}
+function previouslyControlled(fid){
+ return !!fid&&((s.controlledPeriods||[]).some(period=>period.fid===fid)||s.ancestors.some(person=>person.fid===fid));
+}
+function eligibleHeirIdentity(n){
+ return !!n?.fid&&n.fid!==s.p.fid&&!previouslyControlled(n.fid);
+}
 function heirCandidates(){return withAncestorQuery(findHeirCandidates)}
-function findHeirCandidates(){if(s.playerCaptivity&&s.p.hp<=0)return captiveHeirCandidates();let home=new Set(homeFamily().map(n=>n.fid));return GameData.active(s).filter(n=>n.fid!==s.p.fid&&n.alive!==false&&(n.hp==null||n.hp>0)).map(n=>{let relation=bloodRelation(s.p,n)||kinCategory(s.p,n),direct=s.kids.some(k=>k.fid===n.fid);if(!relation&&n.adoptiveParent===s.p.fid)relation='입양 자녀';if(!relation||['직계 조상','의붓부모','입양 부모'].includes(relation))return null;let pending=n.independent?'독립 중':n.abducted||n.captiveAt!=null?'피랍 중':n.captor||n.taken?'현재 가구에 합류할 수 없음':(relation==='입양 자녀'||relation.startsWith('의붓'))&&!home.has(n.fid)?'동거 입양 자녀 아님':'';return {n,relation,direct,pending,cohabiting:home.has(n.fid)}}).filter(Boolean)}
+function findHeirCandidates(){if(s.playerCaptivity&&s.p.hp<=0)return captiveHeirCandidates();let home=new Set(homeFamily().map(n=>n.fid));return GameData.active(s).filter(n=>eligibleHeirIdentity(n)&&n.alive!==false&&(n.hp==null||n.hp>0)).map(n=>{let relation=bloodRelation(s.p,n)||kinCategory(s.p,n),direct=s.kids.some(k=>k.fid===n.fid);if(!relation&&n.adoptiveParent===s.p.fid)relation='입양 자녀';if(!relation||['직계 조상','의붓부모','입양 부모'].includes(relation))return null;let pending=n.independent?'독립 중':n.abducted||n.captiveAt!=null?'피랍 중':n.captor||n.taken?'현재 가구에 합류할 수 없음':(relation==='입양 자녀'||relation.startsWith('의붓'))&&!home.has(n.fid)?'동거 입양 자녀 아님':'';return {n,relation,direct,pending,cohabiting:home.has(n.fid)}}).filter(Boolean)}
 function heirLabel(c){let n=c.n;return [n.name,n.sex,lifeAge(n)+'세',kinLabel(s.p,n)||c.relation,heirStats(n),c.route==='captor'?'기존 통치권 계승 불가':hasInheritableTitle()&&(!c.cohabiting||!legitimateChild(n)||!genderEligible(n,'titleInheritance'))?'통치권 계승 불가':c.route==='home'&&hasInheritableTitle()?'통치권 계승 가능':'',lifeLabels(n).join(' · '),marriagePairsFor(n).length?'기혼':'미혼',n.independent?'독립':'',c.pending].filter(Boolean).join(' · ')}
 let heirSelecting=false;
 async function requestHeir(fid){if(heirSelecting)return;let found=heirCandidates().find(c=>c.n.fid===fid);if(!ruleAllows('SUCCESSION-HEIR',found))return;heirSelecting=true;try{await GameStore.backupSuccession(s,BUILD);closeModal();chooseHeir(fid);render()}catch(e){showSceneNotice('계승 백업 실패: '+e.message)}finally{heirSelecting=false}}
@@ -41,7 +55,7 @@ function birthStatusLabel(n){
 function parentIds(n){return [n?.father,n?.mother,n?.adoptiveParent].filter(Boolean)}
 function stepParents(n){
  const parents=new Set(parentIds(n)),ids=new Set();
- for(const u of s.familyUnions||[]){
+ for(const u of savedUnionRows(parents)){
   if(u.kind!=='배우자'||u.active===false&&u.endedReason!=='death')continue;
   for(const [parent,step] of [[u.a,u.b],[u.b,u.a]])if(parents.has(parent)&&!parents.has(step)&&step!==n.fid)ids.add(step);
  }
@@ -180,7 +194,19 @@ function inheritChiefTitle(wasChief,wasHighChief,previous=s.ancestors.at(-1)){
   s.chief=true;s.titleLineageFid??=previous.fid;s.highChief=!!wasHighChief;log(s.highChief?'대족장직 계승':'족장직 계승');
  }else{s.event={type:'dispute',inheritedRank}}
 }
-function formerLeaderPartner(n){return (s.ancestors||[]).some(a=>a.fid!==s.p.fid&&(a.spouse?.fid===n.fid||a.formerPartnerIds?.includes(n.fid)||(s.familyUnions||[]).some(u=>(u.a===a.fid&&u.b===n.fid)||(u.b===a.fid&&u.a===n.fid))))}
+function formerLeaderPartner(n){
+ if(!ancestorQueryCache)return scanFormerLeaderPartner(n);
+ if(!formerPartnerQuery){
+  formerPartnerQuery=new Set();
+  for(const a of s.ancestors||[]){
+   const partners=[a.spouse?.fid,...(a.formerPartnerIds||[])];
+   for(const u of savedUnionRows([a.fid]))partners.push(u.a===a.fid?u.b:u.a);
+   for(const fid of partners)if(fid&&fid!==a.fid)formerPartnerQuery.add(fid);
+  }
+ }
+ return formerPartnerQuery.has(n.fid);
+}
+function scanFormerLeaderPartner(n){return (s.ancestors||[]).some(a=>a.fid!==s.p.fid&&(a.spouse?.fid===n.fid||a.formerPartnerIds?.includes(n.fid)||(s.familyUnions||[]).some(u=>(u.a===a.fid&&u.b===n.fid)||(u.b===a.fid&&u.a===n.fid))))}
 function villageMembers(){return new Set([...homeFamily(),...s.people.filter(residentWorker)].map(n=>n.fid).concat(s.p.hp>0&&!s.dead?[s.p.fid]:[]))}
 function currentCharacterRoles(person){
  const state=GameData.characterStatus(s,person);
@@ -196,7 +222,7 @@ function currentCharacterRoles(person){
 function familyRelationHere(n,members){if(n.fid===s.p.fid)return '본인';let marital=marriageRelationship(s.p,n);if(marital&&marital!=='이전 배우자')return marital;if(n.fid===s.p.father)return '부친';if(n.fid===s.p.mother)return '모친';if(n.adoptiveParent===s.p.fid||s.p.adoptiveParent===n.fid)return '입양 가족';let blood=kinCategory(s.p,n);if(blood)return blood;if(formerLeaderPartner(n))return '';for(let u of marriagePairsFor(n)){if(u.kind==='납치혼 배우자')continue;let other=personByFid(u.a===n.fid?u.b:u.a);if(other&&members.has(other.fid)&&[ '자녀','손자녀','직계 후손','친형제자매','이복형제자매','조카','사촌','방계 혈족'].includes(bloodRelation(s.p,other)))return '친족 배우자'}return ''}
 function reclassifyVillageMembership(members=villageMembers(),afterSuccession=false){let roles=new Set([...s.kids,...s.partners].map(n=>n.fid)),relatives=new Map(s.relatives.map(n=>[n.fid,n]));for(let n of GameData.records(s)){if(n.fid===s.p.fid){GameData.changeCharacterState(s,n,'family');delete n.villageAbsent;relatives.delete(n.fid);continue}if(!members.has(n.fid)||!homeAlive(n)){if(afterSuccession&&roles.has(n.fid)&&homeAlive(n)&&!n.resident)n.villageAbsent=true;continue}delete n.villageAbsent;let relation=familyRelationHere(n,members);if(relation){GameData.changeCharacterState(s,n,'family');if(!roles.has(n.fid)){n.relation=relation;relatives.set(n.fid,n)}else relatives.delete(n.fid)}else{if(relatives.has(n.fid))s.familyArchive.push(n);relatives.delete(n.fid);GameData.changeCharacterState(s,n,'resident');if(n.id==null)n.id=n.npcId??GameData.nextNpcId(s);if(!s.people.some(q=>q.fid===n.fid))s.people.push(n)}}s.relatives=[...relatives.values()];enforceFacilityCapacity();GameData.syncFacilities(s)}
 function reclassifyCollateralSiblings(k,previous,members,links){let protectedIds=new Set([k.fid,previous.fid,...links.map(u=>u.a===k.fid?u.b:u.a)]);for(let n of GameData.active(s)){if(!members.has(n.fid)||protectedIds.has(n.fid)||!homeAlive(n)||lifeAge(n)<gameSettings.life.adultAge)continue;if(!['친형제자매','이복형제자매'].includes(bloodRelation(k,n)))continue;if(R(1,100)<=gameSettings.relation.familyDeparturePercent)independentFamily(n,protectedIds)}}
-function collateralHeir(k,cohabiting=true){let villageBefore=villageMembers();let wasChief=s.chief&&cohabiting,wasHighChief=s.highChief&&cohabiting,previous=s.p,previousFid=previous.fid,lastRank=currentControlledRank(),links=marriagePairsFor(k),oldFamily=[...homeFamily(),...(previous.hp>0?[previous]:[])];reclassifyCollateralSiblings(k,previous,villageBefore,links);for(let n of oldFamily)s.familyArchive.push(n);rememberControlledPeriod(previous,lastRank);s.ancestors.push(Object.assign(previous,{alive:previous.hp>0,chief:s.chief,highChief:s.highChief,king:!!s.king,emperor:!!s.emperor,generation:s.gen,finalRank:lastRank,formerPartnerIds:s.partners.filter(partnerIsAlive).map(n=>n.fid),spouse:s.spouse}));let age=lifeAge(k);s.gen++;for(let i of [...(k.items||[])])GameData.transfer(s,i,k.items,s.items);s.p=Object.assign(k,{age,hp:gameSettings.creation.playerHp,alive:true,independent:false,resident:false,job:'idle',successionResolved:true,base:existingBase(k)});s.people=s.people.filter(n=>n.fid!==k.fid);s.partners=links.map(u=>{let n=personByFid(u.a===k.fid?u.b:u.a);return n?Object.assign(n,{concubine:u.kind==='첩'}):null}).filter(Boolean);s.spouse=s.partners.find(n=>!n.concubine)||null;s.kids=GameData.active(s).filter(n=>n.fid!==k.fid&&[n.father,n.mother,n.adoptiveParent].includes(k.fid));let reserved=new Set([k.fid,...s.kids.map(n=>n.fid),...s.partners.map(n=>n.fid)]);s.relatives=oldFamily.filter(n=>n.alive!==false&&!reserved.has(n.fid)&&bloodRelation(k,n)).map(n=>Object.assign(n,{relation:bloodRelation(k,n)}));s.familyArchive=s.familyArchive.filter(n=>n.fid!==k.fid);s.pendingIncomingProposal=null;s.chief=false;s.highChief=false;s.king=false;s.emperor=false;s.fame=Math.floor(s.fame*.7);s.items.forEach(i=>{i.history??=[];i.history.push(s.year+'년: '+s.p.name+'에게 상속')});grow(s.p);log(josa(s.p.name,'이/가')+' 혈통을 계승했다.');reclassifyVillageMembership(villageBefore,true);successionResidentDeparture(previousFid);s.event={type:'home'};inheritChiefTitle(wasChief,wasHighChief)}
+function collateralHeir(k,cohabiting=true){if(!eligibleHeirIdentity(k))return false;let villageBefore=villageMembers();let wasChief=s.chief&&cohabiting,wasHighChief=s.highChief&&cohabiting,previous=s.p,previousFid=previous.fid,lastRank=currentControlledRank(),links=marriagePairsFor(k),oldFamily=[...homeFamily(),...(previous.hp>0?[previous]:[])];reclassifyCollateralSiblings(k,previous,villageBefore,links);for(let n of oldFamily)s.familyArchive.push(n);rememberControlledPeriod(previous,lastRank);s.ancestors.push(Object.assign(previous,{alive:previous.hp>0,chief:s.chief,highChief:s.highChief,king:!!s.king,emperor:!!s.emperor,generation:s.gen,finalRank:lastRank,formerPartnerIds:s.partners.filter(partnerIsAlive).map(n=>n.fid),spouse:s.spouse}));let age=lifeAge(k);s.gen++;for(let i of [...(k.items||[])])GameData.transfer(s,i,k.items,s.items);s.p=Object.assign(k,{age,hp:gameSettings.creation.playerHp,alive:true,independent:false,resident:false,job:'idle',successionResolved:true,base:existingBase(k)});s.people=s.people.filter(n=>n.fid!==k.fid);s.partners=links.map(u=>{let n=personByFid(u.a===k.fid?u.b:u.a);return n?Object.assign(n,{concubine:u.kind==='첩'}):null}).filter(Boolean);s.spouse=s.partners.find(n=>!n.concubine)||null;s.kids=GameData.active(s).filter(n=>n.fid!==k.fid&&[n.father,n.mother,n.adoptiveParent].includes(k.fid));let reserved=new Set([k.fid,...s.kids.map(n=>n.fid),...s.partners.map(n=>n.fid)]);s.relatives=oldFamily.filter(n=>n.alive!==false&&!reserved.has(n.fid)&&bloodRelation(k,n)).map(n=>Object.assign(n,{relation:bloodRelation(k,n)}));s.familyArchive=s.familyArchive.filter(n=>n.fid!==k.fid);s.pendingIncomingProposal=null;s.chief=false;s.highChief=false;s.king=false;s.emperor=false;s.fame=Math.floor(s.fame*.7);s.items.forEach(i=>{i.history??=[];i.history.push(s.year+'년: '+s.p.name+'에게 상속')});grow(s.p);log(josa(s.p.name,'이/가')+' 혈통을 계승했다.');reclassifyVillageMembership(villageBefore,true);successionResidentDeparture(previousFid);s.event={type:'home'};inheritChiefTitle(wasChief,wasHighChief)}
 function succession(location=deathLocation()){if(s.p.hp<=0){markPlayerFatal('기록 없음');GameData.changeCharacterState(s,s.p,'death');GameData.recordDeath(s,s.p)}if(!s.playerCaptivity)applyDeathInventoryLoss(location);for(let k of s.kids.filter(k=>k.alive===false))s.familyArchive.push(k);s.kids=s.kids.filter(k=>k.alive!==false);if(heirCandidates().some(c=>!c.pending)){s.event={type:"heir"};return}endLine()}
 function endLine(){if(s.p.hp<=0)markPlayerFatal('기록 없음');s.dead=true;log(s.p.name+"의 죽음. 후계자가 없어 혈통이 끊겼다.")}
 function legitimateChild(k){return doctrineValue('bastardry')==='구분 없음'||k.legitimate!==false}
