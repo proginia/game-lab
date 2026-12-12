@@ -19,51 +19,51 @@
 
 | 실행 | 시드 | 시작 인물 | 실제 연도 / 목표 | 마지막 세대 | 완료한 계승 | 결과 | 원본 |
 |---|---:|---|---|---:|---:|---|---|
-| 초기 기동 | 132 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot-seed-132.json) |
-| 초기 기동 | 31 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot-seed-31.json) |
-| 초기 기동 | 71 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot-seed-71.json) |
-| 기동·정체 점검 | 132 | 여 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot2-seed-132.json) |
-| 기동·정체 점검 | 31 | 남 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot2-seed-31.json) |
-| 기동·정체 점검 | 71 | 여 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [원본](stage8-round2-data/pilot2-seed-71.json) |
-| 100년 예비 | 132 | 여 | 0 → 100 / 100 | 2 | 1 | 도달 | [원본](stage8-round2-data/pilot3-seed-132.json) |
-| 100년 예비 | 31 | 남 | 0 → 100 / 100 | 3 | 2 | 도달 | [원본](stage8-round2-data/pilot3-seed-31.json) |
-| 100년 예비 | 71 | 여 | 0 → 100 / 100 | 2 | 1 | 도달 | [원본](stage8-round2-data/pilot3-seed-71.json) |
-| 초기 장기 | 101 | 남 | 0 → 254 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/long-seed-101.json) |
-| 초기 장기 | 118 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [원본](stage8-round2-data/long-seed-118.json) |
-| 초기 장기 | 132 | 여 | 0 → 204 / 1,000 | 3 | 2 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/long-seed-132.json) |
-| 초기 장기 | 19 | 여 | 0 → 302 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/long-seed-19.json) |
-| 초기 장기 | 25 | 여 | 0 → 149 / 1,000 | 4 | 3 | 정상 게임오버 · 탈출 중 부상 | [원본](stage8-round2-data/long-seed-25.json) |
-| 초기 장기 | 31 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [원본](stage8-round2-data/long-seed-31.json) |
-| 초기 장기 | 40 | 여 | 0 → 122 / 1,000 | 3 | 2 | 정상 게임오버 · 노화 | [원본](stage8-round2-data/long-seed-40.json) |
-| 초기 장기 | 51 | 남 | 0 → 1,000 / 1,000 | 31 | 30 | 도달 | [원본](stage8-round2-data/long-seed-51.json) |
-| 초기 장기 | 62 | 남 | 0 → 546 / 1,000 | 8 | 7 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/long-seed-62.json) |
-| 초기 장기 | 71 | 여 | 0 → 35 / 1,000 | 2 | 0 | 도구 중단 | [원본](stage8-round2-data/long-seed-71.json) |
-| 초기 장기 | 83 | 남 | 0 → 1,000 / 1,000 | 23 | 22 | 도달 | [원본](stage8-round2-data/long-seed-83.json) |
-| 초기 장기 | 94 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [원본](stage8-round2-data/long-seed-94.json) |
-| 1,000년 본검증 | 1 | 남 | 0 → 1,000 / 1,000 | 29 | 28 | 도달 | [원본](stage8-round2-data/final-seed-1.json) |
-| 1,000년 본검증 | 10 | 여 | 0 → 48 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [원본](stage8-round2-data/final-seed-10.json) |
-| 1,000년 본검증 | 11 | 여 | 0 → 930 / 1,000 | 20 | 19 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/final-seed-11.json) |
-| 1,000년 본검증 | 12 | 여 | 0 → 724 / 1,000 | 18 | 17 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/final-seed-12.json) |
-| 1,000년 본검증 | 2 | 여 | 0 → 1,000 / 1,000 | 24 | 23 | 도달 | [원본](stage8-round2-data/final-seed-2.json) |
-| 1,000년 본검증 | 3 | 여 | 0 → 1,000 / 1,000 | 33 | 32 | 도달 | [원본](stage8-round2-data/final-seed-3.json) |
-| 1,000년 본검증 | 4 | 남 | 0 → 404 / 1,000 | 6 | 5 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/final-seed-4.json) |
-| 1,000년 본검증 | 5 | 여 | 0 → 81 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [원본](stage8-round2-data/final-seed-5.json) |
-| 1,000년 본검증 | 6 | 여 | 0 → 242 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/final-seed-6.json) |
-| 1,000년 본검증 | 7 | 여 | 0 → 1,000 / 1,000 | 21 | 20 | 도달 | [원본](stage8-round2-data/final-seed-7.json) |
-| 1,000년 본검증 | 8 | 여 | 0 → 1,000 / 1,000 | 27 | 26 | 도달 | [원본](stage8-round2-data/final-seed-8.json) |
-| 1,000년 본검증 | 9 | 남 | 0 → 1,000 / 1,000 | 24 | 23 | 도달 | [원본](stage8-round2-data/final-seed-9.json) |
-| 시설·교리 | 1 | 남 | 0 → 1,000 / 1,000 | 33 | 32 | 도달 | [원본](stage8-round2-data/economy-seed-1.json) |
-| 시설·교리 | 3 | 여 | 0 → 1,000 / 1,000 | 27 | 26 | 도달 | [원본](stage8-round2-data/economy-seed-3.json) |
-| 극한 시도 1 | 2 | 여 | 0 → 644 / 10,000 | 12 | 11 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/stretch-seed-2.json) |
-| 극한 시도 2 | 208 | 여 | 1,000 → 1,044 / 10,000 | 24 | 0 | 정상 게임오버 · 자연사 | [원본](stage8-round2-data/stretch2-seed-208.json) |
-| 극한 브라우저 211 | 211 | 여 | 1,000 → 5,051 / 10,000 | 185 | 156 | 5,000년 측정 완료 | [원본](stage8-round2-data/extreme1-seed-211.json) |
-| 극한 브라우저 213 | 213 | 남 | 1,000 → 1,512 / 10,000 | 481 | 448 | 재계승 반복 | [원본](stage8-round2-data/extreme3-seed-213.json) |
-| 극한 브라우저 214 | 214 | 남 | 1,000 → 1,584 / 10,000 | 496 | 463 | 재계승 반복 | [원본](stage8-round2-data/extreme-lean-seed-214.json) |
-| 극한 재계승 회피 | 219 | 여 | 1,000 → 5,099 / 10,000 | 186 | 157 | 5,000년 측정 완료 | [원본](stage8-round2-data/extreme-guarded-seed-219.json) |
-| 극한 Node | 305 | 남 | 1,000 → 1,302 / 10,000 | 370 | 337 | 재계승 반복 | [원본](stage8-round2-data/node-seed-305.json) |
-| 재계승 추가 추적 | 214 | 남 | 1,000 → 1,918 / 2,500 | 67 | 34 | 목적 달성 후 중단 | [원본](stage8-round2-data/repro-seed-214.json) |
-| 저장 비교 재검증 | 10 | 여 | 0 → 48 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [원본](stage8-round2-data/save-normalized-seed-10.json) |
-| 불멸 장기 Node | 1 | 남 | 0 → 10,000 / 10,000 | 1 | 0 | 도달 | [원본](stage8-round2-data/longevity-seed-1.json) |
+| 초기 기동 | 132 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot-seed-132.json) |
+| 초기 기동 | 31 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot-seed-31.json) |
+| 초기 기동 | 71 | 남 | 0 → 0 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot-seed-71.json) |
+| 기동·정체 점검 | 132 | 여 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot2-seed-132.json) |
+| 기동·정체 점검 | 31 | 남 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot2-seed-31.json) |
+| 기동·정체 점검 | 71 | 여 | 0 → 1 / 100 | 1 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/pilot2-seed-71.json) |
+| 100년 예비 | 132 | 여 | 0 → 100 / 100 | 2 | 1 | 도달 | [실행 요약](stage8-round2-data/pilot3-seed-132.json) |
+| 100년 예비 | 31 | 남 | 0 → 100 / 100 | 3 | 2 | 도달 | [실행 요약](stage8-round2-data/pilot3-seed-31.json) |
+| 100년 예비 | 71 | 여 | 0 → 100 / 100 | 2 | 1 | 도달 | [실행 요약](stage8-round2-data/pilot3-seed-71.json) |
+| 초기 장기 | 101 | 남 | 0 → 254 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/long-seed-101.json) |
+| 초기 장기 | 118 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [실행 요약](stage8-round2-data/long-seed-118.json) |
+| 초기 장기 | 132 | 여 | 0 → 204 / 1,000 | 3 | 2 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/long-seed-132.json) |
+| 초기 장기 | 19 | 여 | 0 → 302 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/long-seed-19.json) |
+| 초기 장기 | 25 | 여 | 0 → 149 / 1,000 | 4 | 3 | 정상 게임오버 · 탈출 중 부상 | [실행 요약](stage8-round2-data/long-seed-25.json) |
+| 초기 장기 | 31 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [실행 요약](stage8-round2-data/long-seed-31.json) |
+| 초기 장기 | 40 | 여 | 0 → 122 / 1,000 | 3 | 2 | 정상 게임오버 · 노화 | [실행 요약](stage8-round2-data/long-seed-40.json) |
+| 초기 장기 | 51 | 남 | 0 → 1,000 / 1,000 | 31 | 30 | 도달 | [실행 요약](stage8-round2-data/long-seed-51.json) |
+| 초기 장기 | 62 | 남 | 0 → 546 / 1,000 | 8 | 7 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/long-seed-62.json) |
+| 초기 장기 | 71 | 여 | 0 → 35 / 1,000 | 2 | 0 | 도구 중단 | [실행 요약](stage8-round2-data/long-seed-71.json) |
+| 초기 장기 | 83 | 남 | 0 → 1,000 / 1,000 | 23 | 22 | 도달 | [실행 요약](stage8-round2-data/long-seed-83.json) |
+| 초기 장기 | 94 | 남 | 0 → 1,000 / 1,000 | 28 | 27 | 도달 | [실행 요약](stage8-round2-data/long-seed-94.json) |
+| 1,000년 본검증 | 1 | 남 | 0 → 1,000 / 1,000 | 29 | 28 | 도달 | [실행 요약](stage8-round2-data/final-seed-1.json) |
+| 1,000년 본검증 | 10 | 여 | 0 → 48 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [실행 요약](stage8-round2-data/final-seed-10.json) |
+| 1,000년 본검증 | 11 | 여 | 0 → 930 / 1,000 | 20 | 19 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/final-seed-11.json) |
+| 1,000년 본검증 | 12 | 여 | 0 → 724 / 1,000 | 18 | 17 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/final-seed-12.json) |
+| 1,000년 본검증 | 2 | 여 | 0 → 1,000 / 1,000 | 24 | 23 | 도달 | [실행 요약](stage8-round2-data/final-seed-2.json) |
+| 1,000년 본검증 | 3 | 여 | 0 → 1,000 / 1,000 | 33 | 32 | 도달 | [실행 요약](stage8-round2-data/final-seed-3.json) |
+| 1,000년 본검증 | 4 | 남 | 0 → 404 / 1,000 | 6 | 5 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/final-seed-4.json) |
+| 1,000년 본검증 | 5 | 여 | 0 → 81 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [실행 요약](stage8-round2-data/final-seed-5.json) |
+| 1,000년 본검증 | 6 | 여 | 0 → 242 / 1,000 | 4 | 3 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/final-seed-6.json) |
+| 1,000년 본검증 | 7 | 여 | 0 → 1,000 / 1,000 | 21 | 20 | 도달 | [실행 요약](stage8-round2-data/final-seed-7.json) |
+| 1,000년 본검증 | 8 | 여 | 0 → 1,000 / 1,000 | 27 | 26 | 도달 | [실행 요약](stage8-round2-data/final-seed-8.json) |
+| 1,000년 본검증 | 9 | 남 | 0 → 1,000 / 1,000 | 24 | 23 | 도달 | [실행 요약](stage8-round2-data/final-seed-9.json) |
+| 시설·교리 | 1 | 남 | 0 → 1,000 / 1,000 | 33 | 32 | 도달 | [실행 요약](stage8-round2-data/economy-seed-1.json) |
+| 시설·교리 | 3 | 여 | 0 → 1,000 / 1,000 | 27 | 26 | 도달 | [실행 요약](stage8-round2-data/economy-seed-3.json) |
+| 극한 시도 1 | 2 | 여 | 0 → 644 / 10,000 | 12 | 11 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/stretch-seed-2.json) |
+| 극한 시도 2 | 208 | 여 | 1,000 → 1,044 / 10,000 | 24 | 0 | 정상 게임오버 · 자연사 | [실행 요약](stage8-round2-data/stretch2-seed-208.json) |
+| 극한 브라우저 211 | 211 | 여 | 1,000 → 5,051 / 10,000 | 185 | 156 | 5,000년 측정 완료 | [실행 요약](stage8-round2-data/extreme1-seed-211.json) |
+| 극한 브라우저 213 | 213 | 남 | 1,000 → 1,512 / 10,000 | 481 | 448 | 재계승 반복 | [실행 요약](stage8-round2-data/extreme3-seed-213.json) |
+| 극한 브라우저 214 | 214 | 남 | 1,000 → 1,584 / 10,000 | 496 | 463 | 재계승 반복 | [실행 요약](stage8-round2-data/extreme-lean-seed-214.json) |
+| 극한 재계승 회피 | 219 | 여 | 1,000 → 5,099 / 10,000 | 186 | 157 | 5,000년 측정 완료 | [실행 요약](stage8-round2-data/extreme-guarded-seed-219.json) |
+| 극한 Node | 305 | 남 | 1,000 → 1,302 / 10,000 | 370 | 337 | 재계승 반복 | [실행 요약](stage8-round2-data/node-seed-305.json) |
+| 재계승 추가 추적 | 214 | 남 | 1,000 → 1,918 / 2,500 | 67 | 34 | 목적 달성 후 중단 | [실행 요약](stage8-round2-data/repro-seed-214.json) |
+| 저장 비교 재검증 | 10 | 여 | 0 → 48 / 1,000 | 2 | 1 | 정상 게임오버 · 탈출 중 부상 | [실행 요약](stage8-round2-data/save-normalized-seed-10.json) |
+| 불멸 장기 Node | 1 | 남 | 0 → 10,000 / 10,000 | 1 | 0 | 도달 | [실행 요약](stage8-round2-data/longevity-seed-1.json) |
 
 ## 행동과 무결성
 
@@ -88,3 +88,5 @@ Node 보충 실행에는 `linkedom`이 필요하다. 시작 시드, 세이브 �
 ```bash
 QA_LONGEVITY=1 NODE_PATH=/path/to/node_modules node primitive/tests/long-play-node.js /tmp/stage8-longevity 1 10000
 ```
+
+GitHub에는 실행별 요약과 체크포인트 측정값을 공개했다. 매 행동의 원시 시계열과 재현용 전체 세이브는 로컬 검증 자료에 보관했다.
