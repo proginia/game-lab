@@ -1,0 +1,158 @@
+[
+  {
+    "year": 1000,
+    "gen": 33,
+    "player": "child-129",
+    "heirs": [
+      {
+        "fid": "child-134",
+        "relation": "자녀"
+      },
+      {
+        "fid": "child-126",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-127",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-128",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-124",
+        "relation": "이복형제자매"
+      },
+      {
+        "fid": "child-130",
+        "relation": "친형제자매"
+      },
+      {
+        "fid": "child-131",
+        "relation": "친형제자매"
+      },
+      {
+        "fid": "child-132",
+        "relation": "친형제자매"
+      },
+      {
+        "fid": "child-133",
+        "relation": "친형제자매"
+      }
+    ],
+    "periods": [
+      {
+        "fid": "child-112",
+        "generation": 30,
+        "rank": "족장"
+      },
+      {
+        "fid": "child-123",
+        "generation": 31,
+        "rank": "족장"
+      },
+      {
+        "fid": "child-125",
+        "generation": 32,
+        "rank": "족장"
+      }
+    ]
+  },
+  {
+    "year": 1000,
+    "gen": 34,
+    "player": "child-124",
+    "heirs": [
+      {
+        "fid": "child-129",
+        "relation": "이복형제자매"
+      },
+      {
+        "fid": "child-134",
+        "relation": "조카"
+      },
+      {
+        "fid": "child-123",
+        "relation": "의붓형제자매"
+      },
+      {
+        "fid": "child-130",
+        "relation": "이복형제자매"
+      },
+      {
+        "fid": "child-131",
+        "relation": "이복형제자매"
+      },
+      {
+        "fid": "child-133",
+        "relation": "이복형제자매"
+      }
+    ],
+    "periods": [
+      {
+        "fid": "child-123",
+        "generation": 31,
+        "rank": "족장"
+      },
+      {
+        "fid": "child-125",
+        "generation": 32,
+        "rank": "족장"
+      },
+      {
+        "fid": "child-129",
+        "generation": 33,
+        "rank": "부족민"
+      }
+    ]
+  },
+  {
+    "year": 1000,
+    "gen": 35,
+    "player": "child-129",
+    "heirs": [
+      {
+        "fid": "child-134",
+        "relation": "자녀"
+      },
+      {
+        "fid": "child-126",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-127",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-128",
+        "relation": "삼촌·고모·이모·외삼촌"
+      },
+      {
+        "fid": "child-124",
+        "relation": "이복형제자매"
+      },
+      {
+        "fid": "child-133",
+        "relation": "친형제자매"
+      }
+    ],
+    "periods": [
+      {
+        "fid": "child-125",
+        "generation": 32,
+        "rank": "족장"
+      },
+      {
+        "fid": "child-129",
+        "generation": 33,
+        "rank": "부족민"
+      },
+      {
+        "fid": "child-124",
+        "generation": 34,
+        "rank": "부족민"
+      }
+    ]
+  }
+]

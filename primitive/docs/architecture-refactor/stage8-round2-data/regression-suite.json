@@ -1,0 +1,74 @@
+[
+  {
+    "file": "tests/action-rules-regression.js",
+    "exitCode": 0,
+    "output": "{\n  \"proposal\": {\n    \"median\": 0.015233124999999887,\n    \"mean\": 0.017936231333333313,\n    \"max\": 0.03765644000000009\n  },\n  \"captive\": {\n    \"median\": 0.00042422500000014905,\n    \"mean\": 0.000689502000000014,\n    \"max\": 0.0024376600000002215\n  },\n  \"family\": {\n    \"median\": 0.003349965000000168,\n    \"mean\": 0.0034769080000000194,\n    \"max\": 0.005994689999999992\n  },\n  \"heir\": {\n    \"median\": 0.0003855699999999729,\n    \"mean\": 0.0004887270000000115,\n    \"max\": 0.0011780500000000416\n  },\n  \"work\": {\n    \"median\": 0.005437795000000137,\n    \"mean\": 0.006686267000000036,\n    \"max\": 0.021267369999999914\n  }\n}\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/captive-release-regression.js",
+    "exitCode": 0,
+    "output": "{\"name\":\"A unmarried legacy release\",\"status\":\"PASS\"}\n{\"name\":\"B family and property\",\"status\":\"PASS\"}\n{\"name\":\"C one annual turn\",\"status\":\"PASS\"}\n{\"name\":\"D simultaneous death\",\"status\":\"PASS\"}\n{\"name\":\"E ordinary escape\",\"status\":\"PASS\"}\n{\"name\":\"F snapshot roundtrip\",\"status\":\"PASS\"}\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/character-state-regression.js",
+    "exitCode": 0,
+    "output": "[\n  {\n    \"year\": 0,\n    \"beforeBytes\": 1882,\n    \"bytes\": 1882,\n    \"characters\": 1,\n    \"family\": 0,\n    \"residents\": 0,\n    \"annual\": 0.177188000000001,\n    \"people\": 0.04756100000000174,\n    \"tree\": 0.08977500000000305,\n    \"heirs\": 0.006795000000010987,\n    \"snapshot\": 0.08739699999998152,\n    \"decode\": 0.09851400000002286\n  },\n  {\n    \"year\": 100,\n    \"beforeBytes\": 24667,\n    \"bytes\": 16487,\n    \"characters\": 20,\n    \"family\": 0,\n    \"residents\": 0,\n    \"annual\": 0.49922599999999306,\n    \"people\": 0.9334519999999884,\n    \"tree\": 1.4922130000000493,\n    \"heirs\": 0.10982500000000073,\n    \"snapshot\": 0.24886900000001333,\n    \"decode\": 0.3722139999999854\n  },\n  {\n    \"year\": 250,\n    \"beforeBytes\": 66403,\n    \"bytes\": 35734,\n    \"characters\": 50,\n    \"family\": 3,\n    \"residents\": 0,\n    \"annual\": 0.7447159999999826,\n    \"people\": 3.330133999999987,\n    \"tree\": 2.5962819999999738,\n    \"heirs\": 0.07182700000004161,\n    \"snapshot\": 0.5319739999999911,\n    \"decode\": 0.8458719999999857\n  },\n  {\n    \"year\": 500,\n    \"beforeBytes\": 129369,\n    \"bytes\": 58740,\n    \"characters\": 85,\n    \"family\": 3,\n    \"residents\": 0,\n    \"annual\": 0.7619090000000028,\n    \"people\": 4.045657000000006,\n    \"tree\": 8.94455199999993,\n    \"heirs\": 0.08084500000006756,\n    \"snapshot\": 1.072306000000026,\n    \"decode\": 1.2596139999999423\n  }\n]\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/data-regression.js",
+    "exitCode": 0,
+    "output": "Canonical identities, marriage/birth/heir, item/facility references, legacy conflict preservation: PASS 160\nLegacy source preservation, save/load and backup recovery: PASS localStorage\nState, parent proxy, captive succession and support: [\n  'status',             'no duplicate',\n  'stronger parent',    'proxy damage',\n  'one parent',         'adult',\n  'captive selection',  'captive choice',\n  'ownership identity', 'integrity',\n  'roundtrip',          'era cap',\n  'support raid',       'support fixed',\n  'support war',        'enemy blocked',\n  'no child game over'\n]\nStage 1 integration: [\n  'descendants',\n  'collateral relations',\n  'ancestor/dead/nonblood exclusion; adoption',\n  'dedup and restrictions',\n  'former protagonist eligible',\n  'retired sibling eligible',\n  'return to living former player',\n  'repeat succession roundtrip',\n  'age 11 exploration disabled',\n  'nearby one year',\n  'exploration one year',\n  'resolution no extra year',\n  'raid no extra year',\n  'household, living dog, slave expected production',\n  'annual animal age',\n  'natural death active cleanup',\n  'scheduled war priority',\n  'war save',\n  'special pre-choice save',\n  'captive gear and artifact ownership',\n  'independence once, inventory retained',\n  'independence roundtrip'\n]\nAdditional save and state checks: [\n  'same-sex captive option blocked',\n  'nonannual fatal action',\n  'orphaned owned item rejected',\n  'succession backup restore',\n  'legacy dead resident normalization',\n  'legacy missing ability repaired',\n  'roundtrip gather',\n  'roundtrip raid',\n  'roundtrip war',\n  'roundtrip enslavedPlayer',\n  'roundtrip heir',\n  'roundtrip home'\n]\nCaptivity route integration: [\n  'existing marriage',\n  'ordinary marriage limitation preserved',\n  'captivity-specific marriage with existing partner',\n  'birth metadata and parent IDs',\n  'half siblings and escape bonus',\n  'both heir routes',\n  'no mutation before selection',\n  'route A',\n  'A village fame and real parent',\n  'A title choice',\n  'A ownership',\n  'A captive sibling retained outside home',\n  'A integrity',\n  'A title accepted; fame once',\n  'route B from succession backup',\n  'B reset',\n  'B ownership and archived warehouse',\n  'B original family retained',\n  'B roundtrip',\n  'B independence',\n  'legacy only original child',\n  'legacy A route',\n  'decline title and fame once'\n]\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/raid-defense-regression.js",
+    "exitCode": 0,
+    "output": "raid defense, tribute, spouse abduction and rescue regression passed\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/raid-regression.js",
+    "exitCode": 0,
+    "output": "{\"name\":\"A ordinary exploration\",\"status\":\"PASS\",\"detail\":\"one year, raid after event\"}\n{\"name\":\"B chief exploration\",\"status\":\"PASS\",\"detail\":\"chief +10%p\"}\n{\"name\":\"C actual save copy\",\"status\":\"SKIP\",\"detail\":\"SKIPPED: no copied save\"}\n{\"name\":\"D no extra annual processing\",\"status\":\"PASS\",\"detail\":{\"tick\":1,\"advance\":1,\"animals\":1,\"birth\":1,\"ageDamage\":1}}\n{\"name\":\"E failed roll persists through UI and save\",\"status\":\"PASS\",\"detail\":\"no second roll even after forced favorable RNG\"}\n{\"name\":\"F recovery curve\",\"status\":\"PASS\",\"detail\":[0,0,0.25,0.5,0.75,1]}\n{\"name\":\"G high chief scheduling\",\"status\":\"PASS\",\"detail\":\"single warning; scheduled war launches\"}\n{\"name\":\"H nearby and rest\",\"status\":\"PASS\",\"detail\":\"one check per annual action\"}\n{\"name\":\"I editor uses same diagnostics\",\"status\":\"PASS\",\"detail\":[\"기본 습격 확률 7.00%\",\"원한 보정 +0.00%p\",\"재산 보정 +16.10%p\",\"배우자 외모 보정 +5.00%p\",\"아이템 보정 +7.00%p\",\"신분 보정 +10.00%p\",\"합계 45.10% · 상하한 적용 45.10%\",\"운 37 · 운 보정 계수 ÷0.87\",\"마지막 습격 발생 연도: 없음\",\"확률 회복 비율 100.00%\",\"최종 일반 습격 발생 확률 51.84% (정수 난수 실제 51%)\",\"마지막 습격 판정 연도: 없음\",\"현재 연도 판정 완료: 아니오\"]}\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/relations-regression.js",
+    "exitCode": 0,
+    "output": "{\"name\":\"A inline states\",\"status\":\"PASS\"}\n{\"name\":\"B actions and callbacks\",\"status\":\"PASS\"}\n{\"name\":\"C independence dialog\",\"status\":\"PASS\"}\n{\"name\":\"D chronicle projection\",\"status\":\"PASS\"}\n{\"name\":\"E two active unions and children\",\"status\":\"PASS\"}\n{\"name\":\"F consistent screen labels\",\"status\":\"PASS\"}\n{\"name\":\"G two succession branches\",\"status\":\"PASS\"}\n{\"name\":\"H save migration and ended union preservation\",\"status\":\"PASS\"}\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/relationship-index-regression.js",
+    "exitCode": 0,
+    "output": "relationship index and pending death regression passed\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/settings-final-regression.js",
+    "exitCode": 0,
+    "output": "shared value, override, validation and RNG regressions passed\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/settings-rules-regression.js",
+    "exitCode": 0,
+    "output": "rule conflicts and shared settings regression passed\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/storage-optimization-regression.js",
+    "exitCode": 0,
+    "output": "Schema 2 source protection, history references, item deletion and transfer, gzip, queued save and backup: PASS\n",
+    "errors": ""
+  },
+  {
+    "file": "tests/village-regression.js",
+    "exitCode": 0,
+    "output": "{\"name\":\"A deceased mother’s spouse remains a step-parent\",\"status\":\"PASS\"}\n{\"name\":\"B sibling succession restores real father\",\"status\":\"PASS\"}\n{\"name\":\"C shared membership and jobs\",\"status\":\"PASS\"}\n{\"name\":\"D saved membership and legacy repair\",\"status\":\"PASS\"}\n",
+    "errors": ""
+  }
+]

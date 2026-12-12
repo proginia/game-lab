@@ -1,0 +1,375 @@
+[
+  {
+    "name": "이전 스키마·비압축·슬롯 변환·원본 백업·ID와 혈통",
+    "status": "PASS",
+    "result": {
+      "oldSchema": 2,
+      "nowSchema": 3,
+      "people": 85,
+      "beforeHistory": 112,
+      "afterHistory": 112,
+      "slots": {
+        "slot-catalog": {
+          "size": 381,
+          "encoding": "plain"
+        },
+        "slot:autosave:backup": {
+          "size": 129369,
+          "encoding": "plain"
+        },
+        "slot:autosave:current": {
+          "size": 9330,
+          "encoding": "gzip-v1"
+        },
+        "slot:autosave:stage7-source": {
+          "size": 129369,
+          "encoding": "plain"
+        },
+        "slot:old-branch:current": {
+          "size": 129369,
+          "encoding": "plain"
+        }
+      }
+    }
+  },
+  {
+    "name": "동일 인물 수동 저장·이름·덮어쓰기·삭제·자동 저장 독립",
+    "status": "PASS",
+    "result": {
+      "a": "264f8fc7-4032-4e1a-9d2c-40f4168c5a53",
+      "b": "79ee0aa6-9443-4a06-8efd-fc71d75dad32",
+      "year": 500,
+      "before": "child-14",
+      "after": "child-14",
+      "manualYear": 500,
+      "replacement": 0,
+      "names": [
+        {
+          "id": "old-branch",
+          "name": "이전 슬롯",
+          "meta": {
+            "player": "카샤",
+            "year": 500,
+            "gen": 8,
+            "age": 57,
+            "era": "원시시대",
+            "culture": "초원",
+            "rank": "부족민",
+            "at": "2026-12-08T06:38:59.380Z"
+          }
+        },
+        {
+          "id": "264f8fc7-4032-4e1a-9d2c-40f4168c5a53",
+          "name": "보존본",
+          "meta": {
+            "player": "카샤",
+            "year": 500,
+            "gen": 8,
+            "age": 57,
+            "era": "원시시대",
+            "culture": "초원",
+            "rank": "부족민",
+            "at": "2026-12-12T05:13:36.607Z"
+          }
+        }
+      ],
+      "activeYear": 0
+    }
+  },
+  {
+    "name": "연속 저장·저장 중 상태 변경·즉시 읽기·직전 백업",
+    "status": "PASS",
+    "result": [
+      0,
+      500
+    ]
+  },
+  {
+    "name": "IndexedDB 트랜잭션 실패 주입 후 재시도·기존 저장 보호",
+    "status": "PASS",
+    "result": [
+      true,
+      500,
+      0
+    ]
+  },
+  {
+    "name": "손상 gzip 자동 복구·기존 백업 보존",
+    "status": "PASS",
+    "result": {
+      "year": 500,
+      "backup": 500,
+      "message": "손상 저장 보존 · 백업으로 복구"
+    }
+  },
+  {
+    "name": "압축 기능 미지원 환경에서 비압축 저장",
+    "status": "PASS"
+  },
+  {
+    "name": "브라우저 프로세스 재실행·수동 저장 유지·화면과 다음 턴",
+    "status": "PASS",
+    "result": {
+      "result": {
+        "before": 500,
+        "after": 501,
+        "people": 85,
+        "graphSize": 7
+      },
+      "metrics": {
+        "year": 500,
+        "gen": 8,
+        "people": 85,
+        "live": 8,
+        "active": 8,
+        "historical": 77,
+        "family": 3,
+        "residents": 0,
+        "village": 4,
+        "ancestors": 7,
+        "unions": 8,
+        "bloodRefs": 32,
+        "affinity": 80,
+        "enemies": 0,
+        "items": 11,
+        "orphanItems": 0,
+        "facilities": 0,
+        "logs": 100,
+        "history": 112,
+        "familyHistory": 112,
+        "rawBytes": 58846,
+        "packedBytes": 9328,
+        "slots": {
+          "slot-catalog": 592,
+          "slot:264f8fc7-4032-4e1a-9d2c-40f4168c5a53:current": 9330,
+          "slot:autosave:backup": 9331,
+          "slot:autosave:current": 9328,
+          "slot:autosave:quarantine-1797052416735": 619,
+          "slot:autosave:quarantine-1797052416797": 3,
+          "slot:autosave:quarantine-1797052416816": 9329,
+          "slot:old-branch:current": 129369
+        },
+        "memory": 10600000,
+        "timings": {
+          "gzip": [
+            8.199999999720603,
+            4.800000000279397,
+            6.300000000279397,
+            4.2999999998137355,
+            5.100000000093132,
+            4.199999999720603,
+            4.899999999906868
+          ],
+          "gunzip": [
+            2.6000000000931323,
+            2.1999999997206032,
+            2.5,
+            2,
+            2,
+            1.900000000372529,
+            2
+          ],
+          "heirs": [
+            0.599999999627471,
+            0.10000000009313226,
+            0.20000000018626451,
+            0.19999999972060323,
+            0,
+            0.3000000002793968,
+            0.19999999972060323
+          ],
+          "tree": [
+            20.300000000279397,
+            8,
+            5.7999999998137355,
+            6,
+            5.600000000093132,
+            3,
+            4.2999999998137355
+          ],
+          "people": [
+            2.400000000372529,
+            3.599999999627471,
+            2.400000000372529,
+            1.6999999997206032,
+            2,
+            1.3999999999068677,
+            1.6000000000931323
+          ],
+          "family": [
+            0,
+            0.10000000009313226,
+            0.10000000009313226,
+            0,
+            0,
+            0,
+            0.10000000009313226
+          ],
+          "facilities": [
+            0.19999999972060323,
+            0.10000000009313226,
+            0.10000000009313226,
+            0.10000000009313226,
+            0.19999999972060323,
+            0.10000000009313226,
+            0
+          ],
+          "title": [
+            0.5,
+            0,
+            0.10000000009313226,
+            0,
+            0.10000000009313226,
+            0.09999999962747097,
+            0
+          ],
+          "items": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "snapshot": [
+            1.6000000000931323,
+            1.7000000001862645,
+            1.8999999999068677,
+            1.6000000000931323,
+            1.5,
+            1.6999999997206032,
+            1.7000000001862645
+          ],
+          "stringify": [
+            0.7999999998137355,
+            0.7000000001862645,
+            0.7000000001862645,
+            0.5,
+            0.5,
+            0.39999999990686774,
+            0.5
+          ],
+          "parse": [
+            0.5,
+            0.5,
+            0.5,
+            0.2999999998137355,
+            0.3000000002793968,
+            0.39999999990686774,
+            0.5
+          ],
+          "decode": [
+            1.7999999998137355,
+            1.8000000002793968,
+            0.599999999627471,
+            1.2000000001862645,
+            0.5,
+            0.6000000000931323,
+            0.6999999997206032
+          ],
+          "render": [
+            10.400000000372529,
+            11.699999999720603,
+            12.600000000093132
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "예약된 저장 직후 새 게임·수동 저장 보존",
+    "status": "PASS",
+    "result": [
+      0,
+      500
+    ]
+  },
+  {
+    "name": "계승 백업·복원 후 실제 계승 및 다음 턴",
+    "status": "PASS",
+    "result": {
+      "previous": {
+        "id": "child-14",
+        "year": 500,
+        "gen": 8
+      },
+      "after": {
+        "id": "child-16",
+        "year": 500,
+        "gen": 9
+      },
+      "restored": {
+        "id": "child-14",
+        "year": 500,
+        "gen": 8,
+        "event": "heir"
+      },
+      "continued": {
+        "id": "child-16",
+        "year": 501
+      }
+    }
+  },
+  {
+    "name": "장기 인물 목록 반복 표시와 함수 비용",
+    "status": "PASS",
+    "result": {
+      "year": 2523,
+      "gen": 87,
+      "people": 1103,
+      "durations": [
+        11587.600000000093,
+        16000.299999999814,
+        14110.600000000093
+      ],
+      "costs": {
+        "knownPeople": {
+          "calls": 1,
+          "ms": 780.2999999998137
+        },
+        "familyRelationHere": {
+          "calls": 2209,
+          "ms": 6653.200000003912
+        },
+        "kinLabel": {
+          "calls": 2206,
+          "ms": 7923.9999999883585
+        },
+        "personDeathCause": {
+          "calls": 0,
+          "ms": 0
+        },
+        "bloodRelation": {
+          "calls": 7688,
+          "ms": 56.700000000651926
+        }
+      },
+      "domPeople": 1103
+    }
+  },
+  {
+    "name": "현재·백업 모두 손상된 경우 자동 저장 차단",
+    "status": "PASS",
+    "result": {
+      "error": "기존 저장을 보존했습니다. 자동 저장 중지: Unexpected token 'b', \"broken-backup\" is not valid JSON",
+      "blocked": true,
+      "writeRejected": true,
+      "values": [
+        "broken-current",
+        "broken-backup"
+      ]
+    }
+  },
+  {
+    "name": "실제 Chromium의 localStorage 대체 경로·새로고침",
+    "status": "PASS",
+    "result": {
+      "mode": "localStorage",
+      "initial": {
+        "year": 500,
+        "fid": "child-14"
+      }
+    }
+  }
+]
