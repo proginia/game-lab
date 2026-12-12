@@ -1,0 +1,12 @@
+0 tests/action-rules-regression.js
+0 tests/captive-release-regression.js
+0 tests/character-state-regression.js
+0 tests/data-regression.js
+0 tests/raid-defense-regression.js
+0 tests/raid-regression.js
+0 tests/relations-regression.js
+0 tests/relationship-index-regression.js
+0 tests/settings-final-regression.js
+0 tests/settings-rules-regression.js
+0 tests/storage-optimization-regression.js
+0 tests/village-regression.js
